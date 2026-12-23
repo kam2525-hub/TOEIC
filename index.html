@@ -1,0 +1,2636 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="TOEIC 600点直前対策用のインタラクティブ総復習クイズWebアプリ。全96問で文法・Part 2・Part 6・重要単語と略語を網羅。localStorageで進捗を自動保存。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231d4ed8'/%3E%3Ctext x='32' y='40' font-family='sans-serif' font-size='22' font-weight='800' fill='white' text-anchor='middle'%3E600%3C/text%3E%3C/svg%3E" />
+  <title>TOEIC 600点直前対策 総復習クイズ</title>
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --ok: #059669;
+      --ok-soft: #ecfdf5;
+      --ok-border: #6ee7b7;
+      --ng: #dc2626;
+      --ng-soft: #fef2f2;
+      --ng-border: #fca5a5;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --warn-border: #fcd34d;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.07);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "Segoe UI", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      min-height: 100%;
+    }
+
+    body {
+      padding-bottom: calc(28px + var(--safe-bottom));
+    }
+
+    body.has-bottom-bar {
+      padding-bottom: calc(92px + var(--safe-bottom));
+    }
+
+    button, input {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 54px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      text-align: left;
+      padding: 2px 0;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: -0.03em;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(29, 78, 216, 0.25);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .topbar-btn {
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .topbar-btn:active {
+      transform: scale(0.97);
+    }
+
+    .topbar-btn.accent {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .view {
+      display: none;
+      animation: fadeUp 0.2s ease-out;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Hero progress */
+    .hero {
+      padding: 18px 18px 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .hero-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .hero-rate {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      color: var(--accent);
+    }
+
+    .hero-rate small {
+      font-size: 16px;
+      font-weight: 700;
+      margin-left: 2px;
+    }
+
+    .hero-sub {
+      text-align: right;
+      font-size: 12.5px;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.35s ease, background 0.3s ease;
+    }
+
+    .progress-fill.done {
+      background: var(--ok);
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    .kpi {
+      text-align: center;
+      padding: 4px 2px;
+      border-radius: 10px;
+    }
+
+    .kpi-btn {
+      width: 100%;
+      text-align: center;
+      padding: 4px 2px;
+      border-radius: 10px;
+      transition: background 0.15s;
+    }
+
+    .kpi-btn:hover {
+      background: var(--warn-soft);
+    }
+
+    .kpi-val {
+      display: block;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .kpi-val.ok { color: var(--ok); }
+    .kpi-val.ng { color: var(--ng); }
+    .kpi-val.warn { color: var(--warn); }
+
+    .kpi-name {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    /* Sections */
+    .section-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-sub);
+      margin: 20px 2px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-title span.meta {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* Mode buttons */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .mode-card {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      text-align: left;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+    }
+
+    .mode-card.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(29, 78, 216, 0.22);
+    }
+
+    .mode-card-clickable {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      text-align: left;
+    }
+
+    .mode-card:active, .mode-card-clickable:active {
+      transform: scale(0.99);
+    }
+
+    .mode-card:not(.primary):hover {
+      border-color: var(--accent-border);
+      box-shadow: 0 3px 12px rgba(29, 78, 216, 0.08);
+    }
+
+    .mode-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .mode-card.primary .mode-icon {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+    }
+
+    .mode-icon.warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .mode-icon.ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .mode-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mode-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      line-height: 1.25;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mode-desc {
+      font-size: 12.5px;
+      color: var(--text-sub);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    .mode-card.primary .mode-desc {
+      color: rgba(255, 255, 255, 0.86);
+    }
+
+    .mode-arrow {
+      font-size: 18px;
+      opacity: 0.5;
+      flex-shrink: 0;
+    }
+
+    .mode-card.primary .mode-arrow {
+      opacity: 0.85;
+    }
+
+    .badge-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      background: var(--warn-soft);
+      color: var(--warn);
+      border: 1px solid var(--warn-border);
+    }
+
+    .badge-count.zero {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-color: var(--ok-border);
+    }
+
+    .seg-row {
+      margin-top: 12px;
+      display: flex;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.85);
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .seg-btn.active {
+      background: #fff;
+      color: var(--accent);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.15);
+    }
+
+    .two-col-modes {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 520px) {
+      .two-col-modes {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    /* Category grid */
+    .cat-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 520px) {
+      .cat-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .cat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      text-align: left;
+      width: 100%;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s, transform 0.1s;
+    }
+
+    .cat-card:hover {
+      border-color: var(--accent-border);
+    }
+
+    .cat-card:active {
+      transform: scale(0.985);
+    }
+
+    .cat-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .cat-ico {
+      font-size: 17px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .cat-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cat-stat {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .cat-stat.done {
+      color: var(--ok);
+    }
+
+    .cat-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-bar {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .mini-bar > div {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .mini-bar > div.done {
+      background: var(--ok);
+    }
+
+    /* Settings footer */
+    .settings-card {
+      margin-top: 20px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    .toggle {
+      position: relative;
+      width: 44px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+
+    .toggle-slider::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: 0.2s;
+    }
+
+    .toggle input:checked + .toggle-slider {
+      background: var(--accent);
+    }
+
+    .toggle input:checked + .toggle-slider::before {
+      transform: translateX(18px);
+    }
+
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .storage-note {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .reset-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--ng-border);
+      background: var(--ng-soft);
+      color: var(--ng);
+      font-size: 12.5px;
+      font-weight: 700;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .reset-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Quiz View */
+    .quiz-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .quiz-progress {
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .quiz-progress > div {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .q-card {
+      padding: 18px 16px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 12px;
+    }
+
+    .q-tags {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+
+    .chip.gray {
+      background: var(--surface-2);
+      color: var(--text-sub);
+      border-color: var(--border);
+    }
+
+    .chip.warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: var(--warn-border);
+    }
+
+    .audio-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .audio-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .speak-btn {
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .speak-btn:active {
+      transform: scale(0.96);
+    }
+
+    .speak-btn.playing {
+      background: var(--ok);
+    }
+
+    .q-text {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.6;
+      letter-spacing: -0.005em;
+      color: var(--text);
+      margin: 0 0 16px;
+      word-break: break-word;
+    }
+
+    .blank-pill {
+      display: inline-block;
+      min-width: 68px;
+      padding: 0 8px;
+      margin: 0 2px;
+      border-bottom: 2.5px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 6px 6px 0 0;
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.92em;
+      line-height: 1.35;
+      vertical-align: baseline;
+    }
+
+    .blank-pill.filled-ok {
+      border-bottom-color: var(--ok);
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .blank-pill.filled-ng {
+      border-bottom-color: var(--ng);
+      background: var(--ng-soft);
+      color: var(--ng);
+    }
+
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      min-height: 56px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      font-size: 15.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--text);
+      transition: border-color 0.15s, background 0.15s, transform 0.08s, box-shadow 0.15s;
+    }
+
+    .choice-btn:not(:disabled):hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .choice-btn:not(:disabled):active {
+      transform: scale(0.985);
+    }
+
+    .choice-btn:disabled {
+      cursor: default;
+    }
+
+    .choice-key {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text-sub);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .choice-text {
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .choice-mark {
+      font-size: 18px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .choice-btn.correct {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: #065f46;
+      box-shadow: 0 0 0 1px var(--ok);
+    }
+
+    .choice-btn.correct .choice-key {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #fff;
+    }
+
+    .choice-btn.wrong {
+      background: var(--ng-soft);
+      border-color: var(--ng);
+      color: #991b1b;
+      box-shadow: 0 0 0 1px var(--ng);
+    }
+
+    .choice-btn.wrong .choice-key {
+      background: var(--ng);
+      border-color: var(--ng);
+      color: #fff;
+    }
+
+    .choice-btn.dimmed {
+      opacity: 0.52;
+    }
+
+    /* Explanation card */
+    .exp-card {
+      padding: 16px;
+      margin-bottom: 12px;
+      animation: fadeUp 0.18s ease-out;
+    }
+
+    .exp-card.ok {
+      border-color: var(--ok-border);
+    }
+
+    .exp-card.ng {
+      border-color: var(--ng-border);
+    }
+
+    .exp-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    .exp-banner.ok {
+      background: var(--ok-soft);
+      color: #047857;
+    }
+
+    .exp-banner.ng {
+      background: var(--ng-soft);
+      color: #b91c1c;
+    }
+
+    .bookmark-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-sub);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .bookmark-btn.active {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+
+    .exp-block {
+      margin-bottom: 11px;
+    }
+
+    .exp-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .exp-heading {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+      margin-bottom: 4px;
+    }
+
+    .exp-ja {
+      font-size: 14px;
+      color: var(--text);
+      font-weight: 600;
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 8px 11px;
+      margin: 0;
+    }
+
+    .exp-reason {
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .trap-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .trap-list li {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-sub);
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border-left: 3px solid var(--border-strong);
+    }
+
+    /* Sticky bottom bar for one-hand thumb reach */
+    .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px calc(10px + var(--safe-bottom));
+      display: none;
+    }
+
+    .bottom-bar.active {
+      display: block;
+    }
+
+    .bottom-bar-inner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 48px;
+      padding: 0 18px;
+      border-radius: 12px;
+      font-size: 14.5px;
+      font-weight: 800;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      flex: 1;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.22);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text-sub);
+    }
+
+    .btn-warn {
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      color: var(--warn);
+      width: 100%;
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      width: 100%;
+    }
+
+    /* Result view */
+    .result-hero {
+      padding: 24px 18px;
+      text-align: center;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .result-mode {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .result-score {
+      font-size: 46px;
+      font-weight: 900;
+      line-height: 1.05;
+      color: var(--accent);
+      letter-spacing: -0.03em;
+    }
+
+    .result-score span {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-left: 2px;
+    }
+
+    .result-pct {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .result-pct.high {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .result-pct.low {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .result-msg {
+      margin: 12px 0 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    .result-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .result-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* List / Reference view */
+    .tab-bar {
+      display: flex;
+      background: #e2e8f0;
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-sub);
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab-btn.active {
+      background: #fff;
+      color: var(--accent);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .filter-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+      scrollbar-width: none;
+    }
+
+    .filter-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    @media (min-width: 520px) {
+      .filter-scroll {
+        flex-wrap: wrap;
+        overflow-x: visible;
+      }
+    }
+
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .list-summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 8px 2px 12px;
+      font-size: 12.5px;
+      color: var(--text-sub);
+      font-weight: 700;
+    }
+
+    .mini-start-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .acc-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 8px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .acc-head {
+      width: 100%;
+      padding: 12px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-top: 6px;
+      background: #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    .status-dot.ok { background: var(--ok); }
+    .status-dot.ng { background: var(--ng); }
+
+    .acc-head-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .acc-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .acc-q {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .acc-ans-preview {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--ok);
+      font-weight: 700;
+    }
+
+    .acc-chevron {
+      font-size: 14px;
+      color: var(--text-muted);
+      transition: transform 0.2s;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .acc-item.open .acc-chevron {
+      transform: rotate(180deg);
+    }
+
+    .acc-body {
+      display: none;
+      border-top: 1px solid var(--border);
+      padding: 12px 14px 14px;
+      background: var(--surface-2);
+    }
+
+    .acc-item.open .acc-body {
+      display: block;
+    }
+
+    /* Reference sheet */
+    .ref-card {
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .ref-card h3 {
+      margin: 0 0 10px;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .ref-table th, .ref-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .ref-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .ref-table th {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .ref-key {
+      font-weight: 800;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .ref-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ref-chip {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      line-height: 1.3;
+    }
+
+    .ref-chip strong {
+      color: var(--accent);
+    }
+
+    .empty-state {
+      padding: 34px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 380px;
+      background: #fff;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+      animation: fadeUp 0.16s ease-out;
+    }
+
+    .modal h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .modal p {
+      margin: 0 0 18px;
+      font-size: 13.5px;
+      color: var(--text-sub);
+      line-height: 1.55;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-actions .btn {
+      flex: 1;
+      min-height: 44px;
+    }
+
+    .btn-danger {
+      background: var(--ng);
+      color: #fff;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(82px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(14px);
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 90;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .kbd-hint {
+      display: none;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .kbd-hint {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand" id="btn-home-brand" type="button" aria-label="ホームへ戻る">
+        <div class="brand-badge">600</div>
+        <div class="brand-text">
+          <h1 class="brand-title">TOEIC 600 総復習クイズ</h1>
+          <div class="brand-sub" id="topbar-sub">直前対策・全96問自動保存</div>
+        </div>
+      </button>
+      <button class="topbar-btn" id="btn-topbar-action" type="button">一覧・早見表</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HOME VIEW -->
+    <section id="view-home" class="view active" aria-label="ホーム">
+      <div class="card hero">
+        <div class="hero-top">
+          <div>
+            <div class="hero-label">現在の習得率（直近正解ベース）</div>
+            <div class="hero-rate tabular"><span id="stat-rate">0</span><small>%</small></div>
+          </div>
+          <div class="hero-sub tabular">
+            <div id="stat-mastered-text">0 / 96 問 習得</div>
+            <div id="stat-accuracy-text" style="color:var(--text-muted);font-size:11.5px;">累計正答率 --%</div>
+          </div>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="hero-progress-fill"></div>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi">
+            <span class="kpi-val tabular" id="kpi-answered">0</span>
+            <span class="kpi-name">累計回答</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-val ok tabular" id="kpi-correct">0</span>
+            <span class="kpi-name">正解数</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-val ng tabular" id="kpi-wrong-total">0</span>
+            <span class="kpi-name">不正解数</span>
+          </div>
+          <button class="kpi-btn" id="btn-kpi-weak" type="button" title="苦手復習モードへ">
+            <span class="kpi-val warn tabular" id="kpi-weak">0</span>
+            <span class="kpi-name">苦手リスト</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <span>学習モード</span>
+        <span class="meta">即判定・解説付き</span>
+      </div>
+
+      <div class="mode-grid">
+        <div class="mode-card primary">
+          <button class="mode-card-clickable" id="btn-mode-all" type="button">
+            <div class="mode-icon">🚀</div>
+            <div class="mode-body">
+              <div class="mode-title">全問チャレンジ（96問）</div>
+              <div class="mode-desc">全10カテゴリをまとめて総ざらい</div>
+            </div>
+            <div class="mode-arrow">›</div>
+          </button>
+          <div class="seg-row" role="group" aria-label="出題順">
+            <button class="seg-btn active" id="order-seq" type="button">順番通り</button>
+            <button class="seg-btn" id="order-rand" type="button">ランダム出題</button>
+          </div>
+        </div>
+
+        <div class="two-col-modes">
+          <button class="mode-card mode-card-clickable" id="btn-mode-10" type="button">
+            <div class="mode-icon">⚡</div>
+            <div class="mode-body">
+              <div class="mode-title">10問サクッとテスト</div>
+              <div class="mode-desc">すきま時間にランダム10問</div>
+            </div>
+            <div class="mode-arrow">›</div>
+          </button>
+
+          <button class="mode-card mode-card-clickable" id="btn-mode-weak" type="button">
+            <div class="mode-icon warn">🔁</div>
+            <div class="mode-body">
+              <div class="mode-title">
+                苦手復習
+                <span class="badge-count zero" id="weak-badge">0問</span>
+              </div>
+              <div class="mode-desc">間違えた問題だけ自動抽出</div>
+            </div>
+            <div class="mode-arrow">›</div>
+          </button>
+        </div>
+
+        <button class="mode-card mode-card-clickable" id="btn-mode-list" type="button">
+          <div class="mode-icon ok">📖</div>
+          <div class="mode-body">
+            <div class="mode-title">問題・解説の一覧確認 / 早見表</div>
+            <div class="mode-desc">検索・絞込・略語＆単語早見表</div>
+          </div>
+          <div class="mode-arrow">›</div>
+        </button>
+      </div>
+
+      <div class="section-title">
+        <span>カテゴリ別集中モード</span>
+        <span class="meta">全10カテゴリ</span>
+      </div>
+      <div class="cat-grid" id="cat-grid"></div>
+
+      <div class="card settings-card">
+        <label class="setting-row" for="toggle-auto-clear">
+          <span>苦手問題に正解したら自動でリストから外す</span>
+          <span class="toggle">
+            <input type="checkbox" id="toggle-auto-clear" checked />
+            <span class="toggle-slider"></span>
+          </span>
+        </label>
+        <div class="footer-actions">
+          <span class="storage-note" id="storage-status">✓ 進捗はブラウザ（localStorage）に自動保存されます</span>
+          <button class="reset-btn" id="btn-open-reset" type="button">進捗をリセット</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUIZ VIEW -->
+    <section id="view-quiz" class="view" aria-label="クイズ画面">
+      <div class="quiz-meta">
+        <span id="quiz-mode-label">全問チャレンジ</span>
+        <span class="tabular" id="quiz-counter">1 / 96</span>
+      </div>
+      <div class="quiz-progress" aria-hidden="true">
+        <div id="quiz-progress-fill" style="width:0%"></div>
+      </div>
+
+      <div class="card q-card">
+        <div class="q-tags" id="q-tags"></div>
+        <div class="audio-bar" id="audio-bar" style="display:none;">
+          <span class="audio-label">🎧 リスニング想定（Part 2）</span>
+          <button class="speak-btn" id="btn-speak" type="button">🔊 音声で聞く</button>
+        </div>
+        <p class="q-text" id="q-text"></p>
+        <div class="choices" id="choices-container"></div>
+        <div class="kbd-hint">PC操作: キー [1-4 / A-D] で回答、[Enter] で次へ</div>
+      </div>
+
+      <div class="card exp-card" id="exp-card" style="display:none;">
+        <div class="exp-banner" id="exp-banner">
+          <span id="exp-verdict">正解！</span>
+          <button class="bookmark-btn" id="btn-toggle-weak" type="button">苦手に追加</button>
+        </div>
+        <div class="exp-block">
+          <div class="exp-heading">和訳</div>
+          <p class="exp-ja" id="exp-ja"></p>
+        </div>
+        <div class="exp-block">
+          <div class="exp-heading">なぜこれが正解か</div>
+          <p class="exp-reason" id="exp-reason"></p>
+        </div>
+        <div class="exp-block">
+          <div class="exp-heading">ひっかけのポイント（他選択肢がダメな理由）</div>
+          <ul class="trap-list" id="exp-traps"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULT VIEW -->
+    <section id="view-result" class="view" aria-label="結果画面">
+      <div class="card result-hero">
+        <div class="result-mode" id="result-mode-label">10問サクッとテスト</div>
+        <div class="result-score tabular"><span id="result-correct" style="font-size:inherit;color:inherit;margin:0;">0</span><span>/ <span id="result-total" style="font-size:inherit;color:inherit;margin:0;">10</span></span></div>
+        <div class="result-pct tabular" id="result-pct">正答率 0%</div>
+        <p class="result-msg" id="result-msg"></p>
+      </div>
+
+      <div class="result-actions">
+        <button class="btn btn-warn" id="btn-retry-wrong" type="button" style="display:none;">間違えた問題をもう一度復習</button>
+        <button class="btn btn-primary" id="btn-retry-same" type="button" style="width:100%;">同じモードでもう一度挑戦</button>
+        <button class="btn btn-ghost" id="btn-result-home" type="button">ホームに戻る</button>
+      </div>
+
+      <div class="section-title">
+        <span>今回の回答ふりかえり</span>
+        <span class="meta">タップで解説表示</span>
+      </div>
+      <div class="result-list" id="result-list"></div>
+    </section>
+
+    <!-- LIST / REFERENCE VIEW -->
+    <section id="view-list" class="view" aria-label="問題・解説一覧">
+      <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" id="tab-questions" type="button" role="tab" aria-selected="true">問題・解説一覧 (96)</button>
+        <button class="tab-btn" id="tab-ref" type="button" role="tab" aria-selected="false">直前早見表</button>
+      </div>
+
+      <div id="panel-questions">
+        <input type="search" class="search-box" id="list-search" placeholder="キーワード検索（例: despite, 略語, deadline, ワイ）" aria-label="問題を検索" />
+        <div class="filter-scroll" id="list-cat-filters"></div>
+        <div class="filter-scroll" id="list-status-filters">
+          <button class="pill active" data-status="all" type="button">すべて</button>
+          <button class="pill" data-status="weak" type="button">苦手のみ</button>
+          <button class="pill" data-status="unseen" type="button">未回答</button>
+          <button class="pill" data-status="mastered" type="button">習得済</button>
+        </div>
+        <div class="list-summary-row">
+          <span class="tabular" id="list-count">96件表示中</span>
+          <button class="mini-start-btn" id="btn-quiz-filtered" type="button">表示中をクイズ開始</button>
+        </div>
+        <div id="list-items"></div>
+      </div>
+
+      <div id="panel-ref" style="display:none;">
+        <div class="card ref-card">
+          <h3>🏢 ビジネス略語 7選</h3>
+          <table class="ref-table">
+            <thead><tr><th>略語</th><th>正式名称 / 意味</th></tr></thead>
+            <tbody>
+              <tr><td class="ref-key">CEO</td><td>Chief Executive Officer（最高経営責任者）</td></tr>
+              <tr><td class="ref-key">CFO</td><td>Chief Financial Officer（最高財務責任者）</td></tr>
+              <tr><td class="ref-key">COO</td><td>Chief Operating Officer（最高執行責任者）</td></tr>
+              <tr><td class="ref-key">VP</td><td>Vice President（副社長・本部長）</td></tr>
+              <tr><td class="ref-key">HR</td><td>Human Resources（人事部）</td></tr>
+              <tr><td class="ref-key">PR</td><td>Public Relations（広報部）</td></tr>
+              <tr><td class="ref-key">R&amp;D</td><td>Research and Development（研究開発部）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card ref-card">
+          <h3>🔗 超頻出 to + -ing と agree to のひっかけ</h3>
+          <table class="ref-table">
+            <tbody>
+              <tr><td class="ref-key">look forward to ~ing</td><td>〜するのを楽しみにする</td></tr>
+              <tr><td class="ref-key">be used to ~ing</td><td>〜することに慣れている（used to 原形＝かつて〜した）</td></tr>
+              <tr><td class="ref-key">object to ~ing</td><td>〜することに反対する</td></tr>
+              <tr><td class="ref-key">contribute to ~ing</td><td>〜することに貢献する</td></tr>
+              <tr><td class="ref-key">be committed / dedicated to ~ing</td><td>〜に専念・尽力している</td></tr>
+              <tr><td class="ref-key">in addition to ~ing</td><td>〜することに加えて</td></tr>
+              <tr><td class="ref-key">when it comes to ~ing</td><td>〜のこととなると</td></tr>
+              <tr><td class="ref-key" style="color:var(--ng);">agree to + 動詞の原形</td><td>【ひっかけ】〜することに同意する（例: agree to help）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card ref-card">
+          <h3>🧩 品詞の語尾見分け &amp; 副詞ルール</h3>
+          <table class="ref-table">
+            <tbody>
+              <tr><td class="ref-key">名詞の語尾</td><td>-ity / -tion / -ment / -ness / -ance / -ence（例: publicity, importance）</td></tr>
+              <tr><td class="ref-key">形容詞の語尾</td><td>-able / -al / -ful / -less / -ive / -ous / -ent / -ant（例: considerable）</td></tr>
+              <tr><td class="ref-key">複合名詞の例外</td><td>company policy / board meeting / business trip</td></tr>
+              <tr><td class="ref-key">やり方副詞</td><td>動詞の後：slowly / fast / hard / well / carefully</td></tr>
+              <tr><td class="ref-key">頻度・時間副詞</td><td>動詞の前・be後：currently / finally / always</td></tr>
+              <tr><td class="ref-key">名詞直前に置けない副詞</td><td>former（形）vs formerly（副）、prompt reply（形）vs soon（副×）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card ref-card">
+          <h3>📝 動名詞専用動詞・比較・相関接続詞</h3>
+          <table class="ref-table">
+            <tbody>
+              <tr><td class="ref-key">-ing専用動詞</td><td>enjoy / finish / keep / consider / suggest</td></tr>
+              <tr><td class="ref-key">比較の鉄則</td><td>no later than A / less + 原級（less hot）/ as much(不可算)・many(可算) as / 副詞最上級 (the) best</td></tr>
+              <tr><td class="ref-key">相関接続詞</td><td>both A and B / either A or B / neither A nor B / whether A or B</td></tr>
+              <tr><td class="ref-key">否定文の数量</td><td>not many（可算）/ not much（不可算） ※not few は×</td></tr>
+              <tr><td class="ref-key">Part 6</td><td>develop an understanding（raiseは×）/ 文頭: At the same time, In addition, Also, Moreover,</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card ref-card">
+          <h3>📚 個別メモ &amp; マイノート重要単語 全チェック</h3>
+          <div class="ref-chips" id="ref-vocab-chips"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- STICKY QUIZ BOTTOM BAR -->
+  <div class="bottom-bar" id="quiz-bottom-bar">
+    <div class="bottom-bar-inner">
+      <button class="btn btn-secondary" id="btn-quiz-home" type="button">ホーム</button>
+      <button class="btn btn-primary" id="btn-quiz-next" type="button">スキップ →</button>
+    </div>
+  </div>
+
+  <!-- RESET CONFIRM MODAL -->
+  <div class="modal-backdrop" id="modal-reset" role="dialog" aria-modal="true" aria-labelledby="modal-reset-title">
+    <div class="modal">
+      <h3 id="modal-reset-title">学習データをリセットしますか？</h3>
+      <p>これまでに保存された「習得率」「正解・不正解の履歴」「苦手リスト」がすべて削除されます。この操作は元に戻せません。</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="btn-reset-cancel" type="button">キャンセル</button>
+        <button class="btn btn-danger" id="btn-reset-confirm" type="button">リセットする</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const DATA = {"CATEGORIES":[{"id":"tense","name":"時制・完了形","short":"時制・完了形","icon":"⏱️","desc":"for/since、習慣、完了受動態と単複一致"},{"id":"voice","name":"受動態・能動態・分詞","short":"態・分詞","icon":"🔄","desc":"目的語の有無、第4・5文型受動態、感情分詞"},{"id":"pos","name":"品詞・語尾・副詞の位置","short":"品詞・副詞","icon":"🧩","desc":"名詞/形容詞の語尾、複合名詞、former/prompt"},{"id":"comparison","name":"比較級・最上級","short":"比較","icon":"📊","desc":"than、as〜as、much/many、no later than、less"},{"id":"gerund","name":"動名詞・不定詞・to + -ing","short":"動名詞・to -ing","icon":"🔗","desc":"-ing専用動詞、前置詞to + -ing、agree to"},{"id":"conj","name":"接続詞・前置詞・数量・代名詞","short":"接続詞・前置詞","icon":"🧭","desc":"although/despite、相関接続詞、数量、It/There"},{"id":"relative","name":"関係代名詞・間接疑問文","short":"関係詞・間接疑問","icon":"🔍","desc":"欠落チェック、what/which/that/who/whose"},{"id":"part6","name":"Part 6 頻出ポイント","short":"Part 6","icon":"📝","desc":"develop an understanding、文頭の接続表現"},{"id":"part2","name":"Part 2 応答・音のルール","short":"Part 2","icon":"🎧","desc":"疑問詞、変化球応答、音のつながり、ひっかけ回避"},{"id":"vocab","name":"重要単語・熟語・略語","short":"単語・略語","icon":"📚","desc":"ビジネス略語・個別メモ・マイノート全語カバー"}],"QUESTIONS":[{"id":"q01","cat":"tense","tag":"for + 期間","q":"Mr. Takahashi ______ at our Osaka branch for nearly eight years.","choices":["will be worked","works","is working","has worked"],"answer":3,"ja":"高橋さんは大阪支店で約8年間働いています。","reason":"文末の「for + 期間（for nearly eight years）」は過去から現在までの継続を表すため、現在完了形（has worked）を選びます。","traps":["works（現在形）：現在の習慣や所属のみを表すときに使い、for + 期間とは相性が合いません。","is working（現在進行形）：「今まさに進行中」を表し、8年間の継続には使えません。","will be worked：work は自動詞なので受動態にできません。"]},{"id":"q02","cat":"tense","tag":"since + 過去","q":"Our firm ______ with Greenleaf Logistics since 2021.","choices":["partners","is partnering","has partnered","partnering"],"answer":2,"ja":"当社は2021年以来、グリーンリーフ・ロジスティクスと提携しています。","reason":"「since + 過去の時点（since 2021）」があるので、現在完了形（has partnered）が正解です。主語 Our firm は単数扱いのため has を使います。","traps":["partners（現在形）：since 2021 の継続には使えません。","is partnering（現在進行形）：継続を表す since とともには原則使いません。","partnering（分詞）：述語動詞が欠けており文が成立しません。"]},{"id":"q03","cat":"tense","tag":"習慣の現在形","q":"Ms. Morales ______ the customer feedback inbox every morning before nine.","choices":["checks","has checked","is checking","checked"],"answer":0,"ja":"モラレスさんは毎朝9時前に顧客フィードバックの受信箱を確認します。","reason":"「every morning（毎朝）」は現在の習慣・ルーティンを表すキーワードなので、現在形（checks）を選びます。","traps":["checked（過去形）：過去の1回の出来事を表すときに使います。","has checked（現在完了形）：every morning のような反復的な習慣には通常使いません。","is checking（現在進行形）：今この瞬間の動作を表し、習慣には合いません。"]},{"id":"q04","cat":"tense","tag":"所属・場所の現在形","q":"Dr. Watanabe ______ in the research division at our Kyoto headquarters.","choices":["has worked","is working","works","worked"],"answer":2,"ja":"渡辺博士は京都本社の研究部門に所属して働いています。","reason":"for や since などの期間表現がなく、単に「場所・所属」のみを述べる事実文なので現在形（works）が正解です。","traps":["has worked（現在完了形）：for/since などの期間を示す手がかりがないため不適切です。","is working（現在進行形）：一時的な動作や進行中の状況を表すため、恒常的な所属には現在形を使います。","worked（過去形）：過去に辞めたことを示す時の表現（formerly, last year など）がありません。"]},{"id":"q05","cat":"tense","tag":"完了受動態・単複一致","q":"Several interesting books ______ about modern supply-chain management over the past decade.","choices":["have been written","have written","has been written","was written"],"answer":0,"ja":"この10年間で、現代のサプライチェーン管理についていくつかの興味深い本が書かれてきました。","reason":"「over the past decade（この10年間で）」から現在完了形。主語は複数名詞 books で、「本は書かれる」側なので現在完了受動態（have been written）を選びます。","traps":["has been written：主語 books が複数なので has は単複不一致で誤りです。","have written（能動態）：本が「書く」側になり意味が通りません（後ろに目的語もありません）。","was written：主語 books が複数であり、期間表現 over the past decade とも合いません。"]},{"id":"q06","cat":"voice","tag":"目的語あり → 能動態","q":"The executive committee ______ the expansion proposal yesterday afternoon.","choices":["was approved","approving","approval","approved"],"answer":3,"ja":"経営委員会は昨日の午後、その拡大提案を承認しました。","reason":"空所の後ろに目的語となる名詞句（the expansion proposal）があるため、原則として受動態を消去して能動態（approved）を選びます。yesterday があるので過去形です。","traps":["was approved（受動態）：後ろに目的語 the expansion proposal が残るため×。","approving（現在分詞）：述語動詞が欠けており文になりません。","approval（名詞）：動詞の位置に名詞は置けません。"]},{"id":"q07","cat":"voice","tag":"第4文型受動態（例外①）","q":"After the final interview, Mr. Kim ______ a new job at the Singapore branch.","choices":["was offered","offered","offering","has offered"],"answer":0,"ja":"最終面接の後、キムさんはシンガポール支社での新しい仕事を提示されました。","reason":"第4文型（offer 人 モノ）の受動態は、後ろにモノの名詞（a new job）が残る例外パターンです。面接の後に「仕事を提示された」側なので was offered が正解です。","traps":["offered（能動態）：「キムさんが仕事を提示した」となり、誰に提示したかの相手も欠けて文意が不自然です。","offering（現在分詞）：述語動詞がありません。","has offered（能動態）：同じく目的語が1つ足りず、受動態にする必要があります。"]},{"id":"q08","cat":"voice","tag":"第5文型受動態（例外②）","q":"Ms. Tanaka ______ manager of the regional sales team effective April 1.","choices":["named","will name","naming","was named"],"answer":3,"ja":"田中さんは4月1日付で地域営業チームのマネージャーに任命されました。","reason":"第5文型（name 人 役職）の受動態は、後ろに補語の名詞（manager）が残る例外パターンです。「マネージャーに任命された」なので was named が正解です。","traps":["named（能動態）：「田中さんがマネージャーを任命した」になり目的語（誰を）が不足します。","naming（現在分詞）：述語動詞が欠けています。","will name（能動態）：同じく能動態なので×。"]},{"id":"q09","cat":"voice","tag":"会社・組織名は単数扱い","q":"Northstar Electronics ______ plans to open a service center in Fukuoka.","choices":["have announced","are announced","announce","has announced"],"answer":3,"ja":"ノーススター・エレクトロニクス社は、福岡にサービスセンターを開設する計画を発表しました。","reason":"大文字始まりの会社名・組織名は見た目に -s がついていても単数扱いです。後ろに目的語 plans があるため能動態の単数形 has announced を選びます。","traps":["have announced：会社名は単数扱いなので have は誤りです。","are announced：単複ミスかつ、後ろに目的語 plans があるのに受動態で×。","announce：単数主語なので三人称単数の -s（または has announced）が必要です。"]},{"id":"q10","cat":"voice","tag":"be + 副詞 + 形容詞","q":"The new expense forms are often ______ complicated for temporary staff.","choices":["unnecessary","unnecessarily","necessarily","necessity"],"answer":1,"ja":"新しい経費申請書は、派遣スタッフにとって不必要に複雑なことがよくあります。","reason":"「be動詞 + 副詞 + 形容詞（are often [副詞] complicated）」の語順です。後ろの形容詞 complicated を修飾し、文脈に合う否定の副詞 unnecessarily を選びます。","traps":["unnecessary（形容詞）：形容詞 complicated の直前には副詞しか置けません。","necessity（名詞）：「必要性」という名詞で文法的に入りません。","necessarily（副詞）：「必ずしも〜というわけではない（not necessarily）」等で使う語で、肯定文で「不必要に複雑」とはなりません。"]},{"id":"q11","cat":"voice","tag":"分詞（人・-ed）","q":"______ employees should sign up for the leadership workshop by Tuesday.","choices":["Interest","Interesting","Interestingly","Interested"],"answer":3,"ja":"興味のある社員は、火曜日までにリーダーシップ研修に申し込んでください。","reason":"修飾される名詞が「人（employees）」で「興味を持っている」状態なので、過去分詞の形容詞用法 interested を使います。","traps":["Interesting（-ing）：モノが「興味深い」ときに使います（an interesting workshop）。","Interest（名詞/動詞）：そのまま名詞の前で「興味を持っている」の意味にはなりません。","Interestingly（副詞）：名詞 employees の直前には置けません。"]},{"id":"q12","cat":"voice","tag":"分詞（感情・-ed）","q":"The client was very ______ with the redesigned packaging samples.","choices":["pleased","please","pleasure","pleasing"],"answer":0,"ja":"顧客はリニューアルされたパッケージの見本にとても満足していました。","reason":"主語が人（The client）で感情・状態を表すため、過去分詞 pleased（be pleased with〜：〜に満足している）を選びます。","traps":["pleasing（-ing）：モノや出来事が「喜ばしい・心地よい」ときに使います。","please（動詞）：be動詞の後ろに原形動詞は置けません。","pleasure（名詞）：be very pleasure という形は不可です。"]},{"id":"q13","cat":"voice","tag":"分詞（場所・be located in）","q":"Our North American distribution hub is conveniently ______ in New Jersey.","choices":["located","locate","location","locating"],"answer":0,"ja":"当社の北米配送拠点は便利なことにニュージャージー州にあります。","reason":"「〜に位置している」は受け身の熟語 be located in 〜 を使います。建物や施設が「位置づけられている」イメージで過去分詞 located です。","traps":["locating（-ing）：「見つける／位置させる」の能動・進行になってしまいます。","locate（動詞原形）：be動詞の後ろに原形は不可です。","location（名詞）：「場所」を意味する名詞で、in New Jersey と自然につながりません。"]},{"id":"q14","cat":"voice","tag":"分詞（モノ・-ing）","q":"The keynote speaker shared an ______ story about building a global startup.","choices":["excited","excite","exciting","excitement"],"answer":2,"ja":"基調講演者は、グローバルなスタートアップを築いたときのワクワクする話を共有しました。","reason":"後ろの名詞がモノ（story）で「人を楽しませる・ワクワクさせる」能動的な性質なので、現在分詞 exciting を選びます。なお surprise も同様にモノなら surprising、人なら surprised です。","traps":["excited（-ed）：人の感情「ワクワクしている」ときに使います。","excite（動詞原形）：名詞 story の前に原形動詞は置けません。","excitement（名詞）：冠詞 an の後ろで「刺激的な話」を作る形容詞の位置には合いません。"]},{"id":"q15","cat":"pos","tag":"the ___ of（名詞 -ity）","q":"Our marketing agency handled the ______ of the charity concert nationwide.","choices":["public","publicity","publicize","publicly"],"answer":1,"ja":"当社のマーケティング代理店は、全国規模でそのチャリティコンサートの広報を担当しました。","reason":"「the ______ of」の間には名詞が入ります。-ity は名詞の語尾なので publicity（広報・宣伝）が正解です。","traps":["public（形容詞）：「公共の・公の」という形容詞で、the 〜 of の間に入りません。","publicly（副詞）：「公に」という副詞で不可です。","publicize（動詞）：「宣伝する」という動詞で不可です。"]},{"id":"q16","cat":"pos","tag":"the ___ of（名詞 -ance）","q":"The director emphasized the ______ of backing up client data every evening.","choices":["important","import","importantly","importance"],"answer":3,"ja":"部長は毎晩顧客データをバックアップすることの重要性を強調しました。","reason":"「the ______ of」の間は名詞。-ance / -ence は代表的な名詞語尾なので importance（重要性）が正解です。","traps":["important（形容詞）：語尾 -ant は形容詞のサインです。","importantly（副詞）：副詞は the 〜 of の間に置けません。","import（動詞/名詞）：「輸入（品）」という意味になり文脈が通りません。"]},{"id":"q17","cat":"pos","tag":"the ___ in（名詞 -ance）","q":"Organizers were pleased with the high ______ in this year’s safety seminar.","choices":["attend","attentive","attendance","attentively"],"answer":2,"ja":"主催者たちは、今年の安全セミナーでの高い出席率に満足していました。","reason":"「the (形容詞) ______ in」の間には名詞が入ります。語尾 -ance を持つ名詞 attendance（出席・参加数）を選びます。","traps":["attend（動詞）：動詞は入りません。","attentive（形容詞）：語尾 -ive は形容詞で「注意深い」の意味です。","attentively（副詞）：副詞は名詞の位置に置けません。"]},{"id":"q18","cat":"pos","tag":"名詞直前の形容詞（-able）","q":"The redesigned mobile app achieved ______ success within just two months.","choices":["consider","considerably","consideration","considerable"],"answer":3,"ja":"刷新されたモバイルアプリは、わずか2か月でかなりの成功を収めました。","reason":"名詞 success の直前は形容詞の位置です。語尾 -able は形容詞の目印なので considerable（かなりの・相当な）が正解です。","traps":["consider（動詞）：名詞の前に原形動詞は置けません。","considerably（副詞）：副詞は名詞を直接修飾できません。","consideration（名詞）：語尾 -tion は名詞。「熟考の成功」とはなりません。"]},{"id":"q19","cat":"pos","tag":"be動詞の後ろの形容詞","q":"The updated installation guide was extremely ______ for new technicians.","choices":["help","helpfully","helping","helpful"],"answer":3,"ja":"更新された設置ガイドは、新人技術者にとって非常に役に立ちました。","reason":"be動詞（was）＋副詞（extremely）の後ろで、後ろに名詞が続かない位置は補語となる形容詞です。語尾 -ful の helpful（役に立つ）を選びます。","traps":["help（動詞/名詞）：extremely（副詞）で修飾できる形容詞が必要です。","helpfully（副詞）：be動詞の補語に副詞は原則置けません。","helping（動名詞/名詞）：「一盛り」や進行形になり文意が合いません。"]},{"id":"q20","cat":"pos","tag":"語尾の見分け（-ive / -ous / -ness等）","q":"Ms. Sato delivered a very ______ presentation that won over the investors.","choices":["persuade","persuasive","persuasively","persuasion"],"answer":1,"ja":"佐藤さんは投資家たちを納得させる非常に説得力のあるプレゼンを行いました。","reason":"冠詞 a と名詞 presentation の間は形容詞の位置です。-ive は形容詞語尾（ほか -able/-al/-ful/-less/-ous/-ent/-ant）。名詞語尾（-ity/-tion/-ment/-ness/-ance/-ence）とセットで覚えましょう。","traps":["persuade（動詞）：名詞の前には置けません。","persuasion（名詞）：-tion/-sion は名詞語尾です。","persuasively（副詞）：副詞は名詞を直接修飾できません。"]},{"id":"q21","cat":"pos","tag":"例外：複合名詞","q":"All full-time staff must follow the updated ______ policy on remote work.","choices":["accompany","company","companion","companionship"],"answer":1,"ja":"すべての正社員は、リモートワークに関する最新の社内規定に従う必要があります。","reason":"原則として名詞の直前は形容詞ですが、複合名詞（company policy, board meeting, business trip など）では「名詞＋名詞」の形が正解になります。","traps":["accompany（動詞）：「同行する」という動詞で名詞の前に入りません。","companion（名詞）：「仲間・連れ」の意味になり、policy と複合名詞を作りません。","companionship（名詞）：「友情・交際」で文脈に合いません。"]},{"id":"q22","cat":"pos","tag":"副詞の位置（やり方系）","q":"Please review the lease agreement ______ before you sign at the bottom.","choices":["careful","care","carefully","caring"],"answer":2,"ja":"下部に署名する前に、賃貸契約書を注意深く確認してください。","reason":"「どのようにするか」を表すやり方系の副詞（carefully, slowly, fast, hard, well）は動詞（目的語の後を含む）の後ろに置きます。","traps":["careful（形容詞）：動詞 review を修飾する位置には副詞が必要です。","care（名詞/動詞）：そのまま文末で修飾語にはなれません。","caring（形容詞）：「思いやりのある」という形容詞です。"]},{"id":"q23","cat":"pos","tag":"副詞の位置（時間・頻度系）","q":"The IT department is ______ upgrading the firewall on all regional servers.","choices":["current","currency","currents","currently"],"answer":3,"ja":"IT部門は現在、すべての地域サーバーのファイアウォールを更新しています。","reason":"時間・頻度を表す副詞（currently, finally, always など）は、be動詞の後ろ（is ___ upgrading）や一般動詞の前に置きます。","traps":["current（形容詞）：be動詞と -ing 動詞の間に入る副詞が必要です。","currency（名詞）：「通貨」の意味で全く合いません。","currents（複数名詞）：「海流・電流」の意味で不適切です。"]},{"id":"q24","cat":"pos","tag":"former vs formerly","q":"Mr. Ito is a ______ high school teacher who now designs e-learning courses.","choices":["formerly","former","formally","forming"],"answer":1,"ja":"伊藤さんは元高校教師で、現在はeラーニング講座を設計しています。","reason":"副詞（formerly）は名詞の直前に置けません。「a ______ teacher」と名詞を修飾するので形容詞の former（元の・前の）を選びます。動詞と使う場合は was formerly a teacher の語順になります。","traps":["formerly（副詞）：「以前は」という副詞で、名詞 teacher の直前には置けません。","formally（副詞）：「正式に」という副詞で品詞も意味も×。","forming（現在分詞）：「形成している」の意味になり不自然です。"]},{"id":"q25","cat":"pos","tag":"prompt vs soon","q":"Thank you for your ______ reply regarding the delivery schedule.","choices":["soon","prompt","promptness","promptly"],"answer":1,"ja":"配送スケジュールに関する迅速なご返信をありがとうございます。","reason":"名詞 reply の直前は形容詞の位置なので prompt（迅速な：prompt reply / prompt answer）を選びます。soon は副詞なので名詞の直前には置けません！","traps":["soon（副詞）：超頻出ひっかけ！「すぐに」の副詞であり、名詞 reply の直前に置けません。","promptly（副詞）：同じく副詞なので名詞を直接修飾できません。","promptness（名詞）：「迅速さ」の名詞で、your ___ reply の間に入りません。"]},{"id":"q26","cat":"comparison","tag":"than → 比較級","q":"This quarter’s operating profit is significantly ______ than last quarter’s.","choices":["high","highest","higher","highly"],"answer":2,"ja":"今四半期の営業利益は、前四半期よりも大幅に高いです。","reason":"空所の後ろに比較の目印「than」があるため、比較級（higher）を選びます。significantly は比較級を強調する副詞です。","traps":["high（原級）：than があるので原級は使えません。","highest（最上級）：2つの四半期を比べており than と組み合わせられません。","highly（副詞）：「非常に」の意味の副詞で、be動詞の補語になりません。"]},{"id":"q27","cat":"comparison","tag":"as 副詞 as","q":"Could you please return the signed contract as ______ as possible?","choices":["quick","quickly","quickest","quicker"],"answer":1,"ja":"署名済みの契約書をできるだけ早くご返送いただけますか？","reason":"as 〜 as の間には形容詞だけでなく副詞も入ります。ここは動詞 return を修飾するので、副詞の原級 quickly を選びます。","traps":["quick（形容詞）：動詞 return を修飾するには副詞 quickly が必要です。","quicker（比較級）：as 〜 as の間には必ず原級を入れます。","quickest（最上級）：as 〜 as の間に最上級は置けません。"]},{"id":"q28","cat":"comparison","tag":"as much + 不可算名詞 + as","q":"The startup spent as ______ money on online ads as its main competitor did.","choices":["many","more","much","most"],"answer":2,"ja":"そのスタートアップは、主要競合と同じくらいの金額をオンライン広告に費やしました。","reason":"as 〜 as の間は「原級」です。後ろの名詞 money は数えられない不可算名詞なので、原級の much を選びます。","traps":["many（原級）：可算名詞の複数形（books, orders など）に使います。","more（比較級）：as 〜 as の間には比較級を入れられません。","most（最上級）：as 〜 as の間に最上級は置けません。"]},{"id":"q29","cat":"comparison","tag":"as many + 可算複数名詞 + as","q":"This year, the library ordered as ______ reference books as it did last year.","choices":["much","many","more","most"],"answer":1,"ja":"今年、その図書館は昨年と同じくらい多くの参考書を注文しました。","reason":"as 〜 as の間は「原級」。後ろが数えられる複数名詞（reference books）なので、原級の many を選びます。","traps":["much（原級）：不可算名詞（money, time, information など）に使います。","more（比較級）：as 〜 as の間には比較級を使えません。","most（最上級）：as 〜 as の間には最上級を使えません。"]},{"id":"q30","cat":"comparison","tag":"no later than A","q":"All grant applications must be received no ______ than March 15.","choices":["late","latest","later","lately"],"answer":2,"ja":"すべての助成金申請書は、遅くとも3月15日までに受理されなければなりません。","reason":"「遅くともAまでに」は比較級の決まり文句 no later than A です。後ろに than があるので必ず later を使います。","traps":["late（原級）：no late than は誤りです。","latest（最上級）：「最新の」を意味する最上級で than と合いません。","lately（副詞）：「最近」という意味で文法も意味も×。"]},{"id":"q31","cat":"comparison","tag":"less + 原級","q":"Compared with July, the weather in October is much less ______.","choices":["hotter","hottest","hot","heat"],"answer":2,"ja":"7月と比べると、10月の天気ははるかに暑くありません。","reason":"less の後ろは必ず「原級」（less hot, less deep など）です。less hotter のように二重比較にするのは重大な文法ミスです。","traps":["hotter（比較級）：less の後ろに比較級を置く二重比較は×。","hottest（最上級）：less の後ろに最上級は置けません。","heat（名詞/動詞）：「暑さ」の名詞なので天気の形容詞補語として不適切です。"]},{"id":"q32","cat":"comparison","tag":"副詞の最上級（the省略可）","q":"Of all the interns, Maya understands the billing process ______.","choices":["well","good","best","better"],"answer":2,"ja":"すべてのインターンの中で、マヤさんが請求手続きを最もよく理解しています。","reason":"「Of all 〜（すべての中で）」は3人以上を比較するので最上級。動詞 understands を修飾する副詞の最上級（best）は、the をつけても省略してもOKです。","traps":["well（原級）：3人以上の中での1番を表すので最上級が必要です。","good（形容詞の原級）：動詞を修飾できず最上級でもありません。","better（比較級）：2つの対象を比べるときに使います。"]},{"id":"q33","cat":"gerund","tag":"動名詞のみ（finish）","q":"Have you finished ______ the quarterly report for the sales team?","choices":["drafting","draft","to draft","drafted"],"answer":0,"ja":"営業チーム向けの四半期報告書の作成は終わりましたか？","reason":"finish の目的語には動名詞（-ing）しか置けません。ほかに enjoy / keep / consider / suggest も「-ing専用動詞」の必須セットです。","traps":["to draft（不定詞）：finish to do の形はとれません。","draft（原形）：目的語に動詞の原形は置けません。","drafted（過去分詞）：「作成すること」という目的語になりません。"]},{"id":"q34","cat":"gerund","tag":"動名詞のみ（enjoy / keep）","q":"The visitors seemed to enjoy ______ the automated warehouse yesterday.","choices":["to tour","touring","tour","toured"],"answer":1,"ja":"来訪者たちは昨日、自動化された倉庫を見学することを楽しんだようでした。","reason":"enjoy の目的語は動名詞（-ing）のみです。同じグループ（finish / keep / consider / suggest）もまとめて暗記しましょう。","traps":["to tour（不定詞）：enjoy to do はTOEIC定番の誤りです。","tour（原形）：目的語になれません。","toured（過去分詞）：文法的に不可です。"]},{"id":"q35","cat":"gerund","tag":"動名詞のみ（consider / suggest）","q":"Management is considering ______ two additional customer-service agents.","choices":["to hire","hire","hiring","hired"],"answer":2,"ja":"経営陣は、カスタマーサービス担当者をさらに2名雇用することを検討しています。","reason":"consider（検討する）は後ろに動名詞（-ing）のみをとります。suggest（提案する）・keep（し続ける）も同じく -ing 専用です。","traps":["to hire（不定詞）：consider to do は誤りです。","hire（原形）：不可。","hired（過去分詞）：「雇用すること」という目的語になりません。"]},{"id":"q36","cat":"gerund","tag":"動名詞のみ（suggest / keep）","q":"Our IT consultant suggested ______ passwords every ninety days.","choices":["to reset","reset","have reset","resetting"],"answer":3,"ja":"ITコンサルタントは、90日ごとにパスワードを再設定することを提案しました。","reason":"suggest も目的語には動名詞（-ing）のみをとります（suggest to do は×）。keep 〜ing（〜し続ける）も同様です。","traps":["to reset（不定詞）：suggest to do は不可です。","reset（原形）：suggest + 原形動詞は使えません（that節の中なら可）。","have reset（現在完了）：目的語の位置に置けません。"]},{"id":"q37","cat":"gerund","tag":"look forward to ~ing","q":"We look forward to ______ with your design studio on the autumn campaign.","choices":["work","worked","working","works"],"answer":2,"ja":"秋のキャンペーンで御社のデザインスタジオと一緒に仕事ができるのを楽しみにしています。","reason":"look forward to の to は「前置詞」なので、後ろには必ず名詞か動名詞（-ing）を置きます。","traps":["work（原形）：to を不定詞と勘違いさせる定番ひっかけです。","worked（過去形/過去分詞）：前置詞の後ろに置けません。","works（三人称単数）：不可。"]},{"id":"q38","cat":"gerund","tag":"be used to ~ing","q":"After working in retail for five years, Ken is used to ______ busy weekends.","choices":["handling","handled","handle","handles"],"answer":0,"ja":"小売業で5年間働いたので、ケンは忙しい週末に対応することに慣れています。","reason":"「be used to ~ing」は「〜することに慣れている」で、この to は前置詞です。助動詞的な「used to + 原形（かつて〜した）」とのひっかけに要注意！","traps":["handle（原形）：be がない used to handle（かつて対応した）との混同を狙うひっかけです。","handled（過去分詞）：前置詞 to の後ろに置けません。","handles（三人称単数）：不可。"]},{"id":"q39","cat":"gerund","tag":"object to ~ing","q":"Several neighbors objected to ______ the loading dock near the park.","choices":["expand","expanding","expanded","expands"],"answer":1,"ja":"数人の近隣住民が、公園の近くに荷積み場を拡張することに反対しました。","reason":"object to（〜に反対する）の to も前置詞です。後ろに動名詞 expanding を続けます。","traps":["expand（原形）：前置詞の to の後ろに動詞原形は置けません。","expanded（過去分詞）：不可。","expands（三人称単数）：不可。"]},{"id":"q40","cat":"gerund","tag":"contribute to ~ing","q":"Clear internal guidelines contribute to ______ workplace errors.","choices":["reduce","reduced","reducing","reduces"],"answer":2,"ja":"明確な社内ガイドラインは、職場のミスを減らすことに貢献します。","reason":"contribute to（〜に貢献する）の to も前置詞なので、後ろは動名詞（reducing）になります。名詞形 contribution（貢献）とあわせて覚えましょう。","traps":["reduce（原形）：前置詞 to の後ろに原形は置けません。","reduced（過去分詞）：後ろに目的語 errors があるため不適切です。","reduces（三人称単数）：不可。"]},{"id":"q41","cat":"gerund","tag":"be dedicated / committed to ~ing","q":"Our support staff is dedicated to ______ prompt assistance to every caller.","choices":["providing","provided","provide","provision"],"answer":0,"ja":"当社のサポートスタッフは、すべての電話問い合わせ者に迅速な支援を提供することに専念しています。","reason":"be dedicated to / be committed to（〜に専念している・尽力している）の to は前置詞なので、動名詞 providing が正解です。","traps":["provide（原形）：不定詞の to ではなく前置詞の to です。","provided（過去分詞）：後ろに名詞句 prompt assistance が続くため不可。","provision（名詞）：名詞の後ろに直接 prompt assistance（目的語）は置けません。"]},{"id":"q42","cat":"gerund","tag":"in addition to / when it comes to","q":"In addition to ______ monthly budgets, Ms. Choi oversees payroll processing.","choices":["preparing","prepared","prepare","preparation"],"answer":0,"ja":"毎月の予算を作成するだけでなく、チェさんは給与計算業務も統括しています。","reason":"in addition to（〜に加えて）の to は前置詞。後ろに目的語 monthly budgets が続くので動名詞 preparing が正解です。when it comes to 〜ing（〜のこととなると）も同じく前置詞 to + -ing！","traps":["prepare（原形）：前置詞 to の後ろに原形は不可です。","prepared（過去分詞）：能動の動作を表す位置に合いません。","preparation（名詞）：名詞の直後に目的語 monthly budgets を直接置けません（preparation of が必要）。"]},{"id":"q43","cat":"gerund","tag":"ひっかけ：agree to + 原形","q":"The supplier finally agreed to ______ the defective parts free of charge.","choices":["replacing","replaced","replacement","replace"],"answer":3,"ja":"その供給業者はついに、不良部品を無料で交換することに同意しました。","reason":"超重要ひっかけ！agree to の後ろは前置詞ではなく「不定詞」なので、必ず動詞の原形（replace）をとります（agree to help と同じ形）。","traps":["replacing（動名詞）：look forward to 等に引きずられないよう注意！agree to は不定詞です。","replaced（過去形/過去分詞）：to の後ろに置けません。","replacement（名詞）：後ろに目的語 the defective parts があるため名詞は不可。"]},{"id":"q44","cat":"conj","tag":"although vs despite（後ろがS+V）","q":"______ the delivery schedule was tight, the warehouse team shipped every order on time.","choices":["Despite","In spite of","Because of","Although"],"answer":3,"ja":"配送スケジュールがタイトだったにもかかわらず、倉庫チームはすべての注文を予定通りに発送しました。","reason":"空所の後ろに S + V（the delivery schedule was tight）の「節」があるので、前置詞ではなく接続詞（Although）を選びます。","traps":["Despite（前置詞）：後ろには名詞句しか置けず、S + V の節は不可。","In spite of（前置詞句）：despite と同じ意味・同じ使い方で後ろは名詞のみ。","Because of（前置詞句）：後ろに節を置けず、意味も逆（理由）になります。"]},{"id":"q45","cat":"conj","tag":"相関接続詞：both A and B","q":"The orientation covers both safety procedures ______ employee benefit programs.","choices":["or","nor","and","but"],"answer":2,"ja":"オリエンテーションでは、安全手順と福利厚生プログラムの両方を扱います。","reason":"相関接続詞の定番セット「both A and B（AとBの両方）」です。both が見えたら and を探します。","traps":["or：either A or B の組み合わせです。","nor：neither A nor B の組み合わせです。","but：not only A but also B などで使います。"]},{"id":"q46","cat":"conj","tag":"相関接続詞：either A or B","q":"Participants may attend either the morning lecture ______ the afternoon lab.","choices":["or","nor","and","both"],"answer":0,"ja":"参加者は午前の講義か午後の実習のどちらか一方に出席できます。","reason":"相関接続詞「either A or B（AかBのどちらか）」です。","traps":["and：both A and B の組み合わせです。","nor：neither A nor B の組み合わせです。","both：接続詞として A と B を結べません。"]},{"id":"q47","cat":"conj","tag":"相関接続詞：neither A nor B","q":"Neither the projector ______ the microphone in Room 204 is working properly.","choices":["or","and","nor","either"],"answer":2,"ja":"204号室のプロジェクターもマイクも、正常に動作していません。","reason":"相関接続詞「neither A nor B（AもBも〜ない）」です。動詞は近い方の主語（the microphone：単数）に一致して is になっています。","traps":["or：either とセットで使います。","and：both とセットで使います。","either：neither と対にはなりません。"]},{"id":"q48","cat":"conj","tag":"whether A or B（文頭の主語）","q":"______ we open a second branch in Sapporo depends on the final budget review.","choices":["If","Whether","Despite","Unless"],"answer":1,"ja":"札幌に2つ目の支店を開くかどうかは、最終的な予算審査次第です。","reason":"「〜かどうか」を表す名詞節を文頭の主語にできるのは whether だけです（if は文頭の名詞節主語や whether or not の形にできません）。","traps":["If：「〜かどうか」の意味でも文頭の主語節には使えません。","Despite（前置詞）：後ろに S + V（we open...）は置けません。","Unless：「〜でない限り」の副詞節を作る接続詞で、文全体の主語になれません。"]},{"id":"q49","cat":"conj","tag":"every + 単数名詞","q":"______ employee must complete the annual cybersecurity quiz by Friday.","choices":["Many","Few","Every","Several"],"answer":2,"ja":"すべての従業員は、金曜日までに年次のサイバーセキュリティクイズを完了しなければなりません。","reason":"空所の後ろが「単数名詞（employee）」なので Every（すべての）を選びます。many / few / several は後ろに複数名詞が必要です。","traps":["Many：複数可算名詞（employees）につきます。","Few：複数可算名詞（employees）につきます。","Several：複数可算名詞（employees）につきます。"]},{"id":"q50","cat":"conj","tag":"little + 不可算名詞","q":"At the moment, there is very ______ information available about the merger.","choices":["few","little","several","many"],"answer":1,"ja":"今のところ、その合併について利用できる情報はほとんどありません。","reason":"information は数えられない「不可算名詞」です。不可算名詞に使える数量表現は little / much なので little が正解です。","traps":["few：数えられる複数名詞に使います。","many：数えられる複数名詞に使います。","several：数えられる複数名詞に使います。"]},{"id":"q51","cat":"conj","tag":"否定文：not many（fewは×）","q":"Because of the recession, our sales team has not won ______ new contracts this year.","choices":["few","little","many","much"],"answer":2,"ja":"不況のため、当社の営業チームは今年、多くの新規契約を獲得できていません。","reason":"否定文（not）では few を使わず many / much を使います。contracts は数えられる複数名詞なので many が正解です。","traps":["few：否定の not と一緒に使うと二重否定のように不自然になるため×。","little：不可算名詞用（contracts は可算複数）。","much：不可算名詞用（contracts は可算複数）。"]},{"id":"q52","cat":"conj","tag":"代名詞：後ろに名詞 → 所有格","q":"All speakers are asked to upload ______ presentation slides by 10:00 a.m.","choices":["their","them","they","theirs"],"answer":0,"ja":"すべての登壇者は午前10時までにプレゼン資料をアップロードするよう求められています。","reason":"空所の後ろに名詞句（presentation slides）があるため、所有格の their を選びます。","traps":["they（主格）：名詞を修飾できません。","them（目的格）：名詞の前には置けません。","theirs（所有代名詞）：「彼らのもの」で後ろに名詞は置けません。"]},{"id":"q53","cat":"conj","tag":"再帰代名詞（themselves）","q":"The technicians assembled the entire testing unit by ______ in one afternoon.","choices":["themselves","their","theirs","them"],"answer":0,"ja":"技術者たちは1日の午後だけで、テスト装置全体を自分たちだけで組み立てました。","reason":"主語（The technicians）が動作を自分たち自身で行う場合、「by + 再帰代名詞（themselves）」を使います。","traps":["them（目的格）：「彼ら自身だけで」は by themselves です。","their（所有格）：後ろに名詞がないため置けません。","theirs（所有代名詞）：「彼らのものによって」となり不自然です。"]},{"id":"q54","cat":"conj","tag":"Among those who / 過去分詞","q":"Among ______ who attended the seminar, nearly 95 percent gave it a top rating.","choices":["they","those","them","their"],"answer":1,"ja":"セミナーに出席した人々の中で、約95%が最高評価をつけました。","reason":"「〜した人々の中で」は定型表現 Among those who 〜（または Among those + 過去分詞）を使います。前置詞の後ろに主格 they は置けません。","traps":["they（主格）：前置詞 Among の後ろには置けません。","their（所有格）：後ろに名詞が必要です。","them（目的格）：関係代名詞 who で修飾される先行詞には those を使います（them who は×）。"]},{"id":"q55","cat":"conj","tag":"形式主語 It（Thatはひっかけ）","q":"______ is essential to verify all passport details before booking international flights.","choices":["That","There","What","It"],"answer":3,"ja":"国際線の航空券を予約する前に、パスポートの全詳細を確認することが不可欠です。","reason":"後ろに「is + 形容詞 + to不定詞 / that節 / 疑問詞節」があるときは形式主語の It を使います。That で受けるのは典型的なひっかけです！","traps":["That：形式主語には使えません。","There：There is + 名詞 の構文で使い、形容詞＋to不定詞を後ろに置きません。","What：名詞節を作る関係代名詞で、ここには当てはまりません。"]},{"id":"q56","cat":"conj","tag":"There is/are + 名詞","q":"______ are several open parking spaces behind the conference center.","choices":["It","There","That","They"],"answer":1,"ja":"会議場の裏手に空いている駐車スペースがいくつかあります。","reason":"「（〜が）ある・いる」と存在を表すときは「There is/are + 名詞」を使います。主語が複数（spaces）なので are です。","traps":["It：後ろが複数名詞で存在を表す文には使えません。","That：単数用で、存在を表す構文にはなりません。","They：意味が「それらは駐車スペースである」になり、behind の文脈とも不自然です。"]},{"id":"q57","cat":"conj","tag":"前置詞イメージ①（over / above / in / on）","q":"Let’s discuss the website redesign ______ coffee after the morning briefing.","choices":["over","above","to","on"],"answer":0,"ja":"朝のブリーフィングの後、コーヒーでも飲みながらウェブサイト刷新について話しましょう。","reason":"「〜を飲みながら・食べながら」は over（talk over coffee / discuss over lunch）を使います。他に on the computer / above average / in August も頻出イメージです！","traps":["above：「基準より上（above average）」などに使い、飲み物と一緒には使いません。","to：「〜へ（submit A to B）」の方向です。","on：「画面上・機器上（on the computer）」などに使います。"]},{"id":"q58","cat":"conj","tag":"前置詞イメージ②（above / between / for / to）","q":"Ms. Honda’s annual sales figures were well ______ average for her region.","choices":["above","in","to","between"],"answer":0,"ja":"本田さんの年間売上高は、担当地域の平均をはるかに上回っていました。","reason":"「平均を上回る」は above average。他に submit A to B（Bに提出）、thank A for B（Bに感謝）、famous for（〜で有名）、between A and B（AとBの間）、in August（8月に）も定番です。","traps":["in：月・年・空間の中（in August）に使います。","to：方向・提出先（submit A to B）に使います。","between：2つのものの間（between A and B）に使います。"]},{"id":"q59","cat":"conj","tag":"前置詞イメージ③（thank A for B / famous for）","q":"We would like to thank Ms. Mori ______ her timely assistance with the audit.","choices":["to","on","for","between"],"answer":2,"ja":"監査における迅速なご協力について、森さんに感謝申し上げます。","reason":"「BのことでAに感謝する」は thank A for B です。原因・理由の for は famous for（〜で有名）でも使います。","traps":["to：submit A to B など「相手・方向」に使います。","on：「接触・曜日・機器上（on the computer）」に使います。","between：between A and B で「AとBの間」を表します。"]},{"id":"q60","cat":"relative","tag":"完全文 → how（間接疑問文）","q":"The reporter wanted to know ______ the company achieved record profits this year.","choices":["what","how","which","who"],"answer":1,"ja":"その記者は、同社が今年どのようにして過去最高の利益を達成したのか知りたがっていました。","reason":"空所の後ろ「the company (S) achieved (V) record profits (O)」は主語も目的語も欠落がない「完全な文」です。したがって副詞節・疑問副詞の how（ほかに why/when/where）を選びます。","traps":["what：後ろに主語・目的語の欠落があるときに使います。","which：先行詞がなく、後ろも完全文なので不可。","who：主語・目的語が欠けている人名詞の代わりに使います。"]},{"id":"q61","cat":"relative","tag":"目的語の欠落 → what","q":"The analyst explained ______ the quarterly sales figures meant for next year.","choices":["what","why","that","how"],"answer":0,"ja":"アナリストは、四半期の売上数字が来年にとって何を意味するのかを説明しました。","reason":"空所の後ろ「the quarterly sales figures (S) meant (V) [目的語欠落]」と名詞の欠落があります。直前に先行詞もないため、what が正解です。","traps":["how：後ろが完全な文のときに使います。","why：後ろが完全な文のときに使います。","that：接続詞 that の後ろも完全な文でなければなりません。"]},{"id":"q62","cat":"relative","tag":"先行詞あり → what は不可","q":"The budget draft ______ Mr. Sato submitted yesterday contained one minor error.","choices":["what","who","which","whose"],"answer":2,"ja":"佐藤さんが昨日提出した予算案には、小さな誤りが1つ含まれていました。","reason":"空所の直前に「先行詞（名詞：The budget draft）」があるため、what は絶対に選べません。モノの先行詞なので which を選びます。","traps":["what：先行詞を含む語なので、直前に名詞があるときは不可。","who：先行詞が「人」のときに使います。","whose：後ろに無冠詞名詞＋動詞（所有関係）が来るときに使います。"]},{"id":"q63","cat":"relative","tag":"前置詞の後ろ → that は不可","q":"The conference room in ______ the board meeting was held is on the fifth floor.","choices":["which","that","who","what"],"answer":0,"ja":"取締役会が開かれた会議室は5階にあります。","reason":"直前に「前置詞（in）」があるときは that を選べません（カンマの後ろの非制限用法でも that は不可）。モノの先行詞なので which が正解です。","traps":["that：前置詞やカンマの直後に that は置けません！","who：先行詞 room は人ではありません。","what：先行詞があるため使えません。"]},{"id":"q64","cat":"relative","tag":"先行詞が人 → who","q":"The architect ______ designed the central station will speak at the event.","choices":["who","what","which","whose"],"answer":0,"ja":"中央駅を設計した建築家がそのイベントで講演します。","reason":"先行詞が「人（The architect）」で、空所の後ろに動詞（designed）が続いているため主格の関係代名詞 who を選びます。","traps":["which：モノ・動物が先行詞のときに使います。","what：先行詞が直前にあるときは使えません。","whose：後ろに無冠詞の名詞が必要です。"]},{"id":"q65","cat":"relative","tag":"所有関係 → whose","q":"We hired a consultant ______ experience helped us expand into Southeast Asia.","choices":["who","which","whose","what"],"answer":2,"ja":"私たちは、その経験が東南アジア進出に役立ったコンサルタントを雇いました。","reason":"空所の後ろが「無冠詞名詞（experience）＋動詞（helped）」で、「コンサルタントの経験」という所有関係が成り立つため whose を選びます。","traps":["who：後ろに動詞がすぐ来るか、S+V（目的語欠落）のときに使います。","which：先行詞が人であり、所有関係でもありません。","what：先行詞があるため不可。"]},{"id":"q66","cat":"part6","tag":"コロケーション：develop an understanding","q":"The workshop helps new managers ______ a deeper understanding of labor laws.","choices":["raise","rise","grow up","develop"],"answer":3,"ja":"この研修は、新任管理職が労働法についての理解を深めるのに役立ちます。","reason":"「理解を深める」の頻出コロケーションは develop an understanding です。日本語の「上げる／深める」につられて raise を選ばないように注意！","traps":["raise：raise awareness（意識を高める）や raise funds（資金を調達する）には使いますが、understanding には×。","rise：自動詞なので後ろに目的語をとれません。","grow up：「（人や子どもが）成長する」の意味で不自然です。"]},{"id":"q67","cat":"part6","tag":"ピリオド＋文頭のつなぎ言葉","q":"The new printer scans documents twice as fast. ______, it uses 30 percent less energy.","choices":["For","Despite","In addition","Although"],"answer":2,"ja":"新しいプリンターは文書を2倍の速さでスキャンします。さらに、消費電力も30%少なくなります。","reason":"ピリオド＋文頭のカンマの前で前の文に情報を「追加・並列」する接続副詞 In addition,（他に At the same time, / Also, / Moreover,）を選びます。","traps":["For（前置詞）：文頭で「For,」とカンマだけつけて追加・並列のつなぎにはできません。","Despite（前置詞）：後ろに名詞が必要で、S + V の節は置けません。","Although（従属接続詞）：単体で「Although,」と切って前の文とつなぐことはできません。"]},{"id":"q68","cat":"part2","tag":"疑問詞 Who（Yes/No 即消去）","q":"【音声】\"Who is leading this afternoon’s budget review?\" への最も適切な応答は？","speech":"Who is leading this afternoon’s budget review?","choices":["Yes, we reviewed it yesterday.","At two thirty in Room A.","No, the budget is fine.","Ms. Takahashi from Finance."],"answer":3,"ja":"Q: 今日の午後の予算レビューは誰が進行しますか？ → A: 財務部の高橋さんです。","reason":"Who で始まる疑問詞疑問文では、人・部署・役職で答えます。Yes / No で始まる応答は聞いた瞬間に消去！","traps":["Yes, we reviewed it yesterday.：疑問詞疑問文に Yes は×（reviewed 繰り返しひっかけ）。","At two thirty in Room A.：When/Where に対する答えです。","No, the budget is fine.：疑問詞疑問文に No は×（budget 繰り返しひっかけ）。"]},{"id":"q69","cat":"part2","tag":"疑問詞 When ＋ 変化球応答","q":"【音声】\"When will the software update be completed?\" への最も適切な応答は？","speech":"When will the software update be completed?","choices":["Yes, it is complete.","I have no clue.","About twelve laptops.","By the window."],"answer":1,"ja":"Q: ソフトウェアの更新はいつ完了しますか？ → A: 全く見当がつきません。","reason":"Part 2 頻出の変化球（わからない系）：I have no clue.（全くわからない）は When / Where / Who などのあらゆる疑問詞に正解になります！I wish I knew.（知っていればいいんだけど）も同類です。","traps":["Yes, it is complete.：When 疑問文に Yes は即消去（complete の繰り返し）。","About twelve laptops.：How many の応答です。","By the window.：Where の応答です。"]},{"id":"q70","cat":"part2","tag":"変化球：Why don’t you ask ~?","q":"【音声】\"Where did they store the extra conference brochures?\" への最も適切な応答は？","speech":"Where did they store the extra conference brochures?","choices":["Yes, I put them in the box.","At the downtown store.","About 200 brochures.","Why don’t you ask Ken?"],"answer":3,"ja":"Q: 余分の会議パンフレットはどこに保管しましたか？ → A: ケンに聞いてみたらどうですか？","reason":"答えを直接言わず相手に振る変化球「Why don’t you ask 〜?（〜に聞いてみたら？）」は超頻出！類義の You’d better ask 〜 / How about 〜? も正解になりやすい鉄板パターンです。","traps":["Yes, I put them in the box.：Where 疑問文に Yes は即消去。","At the downtown store.：store（保管する／店）の同音・繰り返しひっかけ！","About 200 brochures.：How many の答え（brochures 繰り返し）。"]},{"id":"q71","cat":"part2","tag":"音のつながり：Why don’t you","q":"【音のルール】自然な英語の \"Why don’t you ask him?\" の \"Why don’t you\" はどのように聞こえやすく、どういう意味か？","speech":"Why don’t you ask him?","choices":["ワイ・ドゥ・ノット（なぜ〜しないのですか？）","ワイ・ドンチュ（〜したらどうですか？）","ホエン・ドンチュ（いつ〜しますか？）","ワット・ドンチュ（何が必要ですか？）"],"answer":1,"ja":"「彼に聞いてみたらどうですか？」（提案・アドバイス）","reason":"t + y がくっついて「チュ」の音になる連結（リダクション）で「ワイ・ドンチュ」と聞こえます。理由を聞くのではなく「〜したらどう？」という提案表現です！","traps":["ワイ・ドゥ・ノット：実際の会話で切り離して発音されにくく、意味も通常は提案です。","ホエン・ドンチュ：When との聞き間違い。","ワット・ドンチュ：What との聞き間違い。"]},{"id":"q72","cat":"part2","tag":"前提否定：I don’t think it was.","q":"【音声】\"Was the board meeting postponed until Friday?\" への最も適切な応答は？","speech":"Was the board meeting postponed until Friday?","choices":["I met the client yesterday.","I don’t think it was.","To the post office.","No, I don’t think it will."],"answer":1,"ja":"Q: 取締役会は金曜日まで延期されましたか？ → A: いえ、そうではないと思います。","reason":"前提をやんわり否定・確認する定番応答 I don’t think it was.（そうではなかったと思います）。疑問文の Was に合わせて it was で受けています！postponed（延期された）と board meeting（取締役会）も重要単語です。","traps":["I met the client yesterday.：meeting と met の単語・派生ひっかけ！","To the post office.：postponed と post の類音ひっかけ！","No, I don’t think it will.：疑問文が過去形 Was なので時制 will が合いません。"]},{"id":"q73","cat":"part2","tag":"派生語ひっかけ回避 ＋ bulletin board","q":"【音声】\"Where can I check the updated floor plans?\" への最も適切な応答は？","speech":"Where can I check the updated floor plans?","choices":["I have a plan for dinner tonight.","We just hired an accountant.","They’re posted on the bulletin board.","Yes, on the second floor."],"answer":2,"ja":"Q: 更新された間取り図はどこで確認できますか？ → A: 掲示板に貼ってありますよ。","reason":"bulletin board（掲示板）は Part 2 頻出語！また、Part 2 では同じ単語や派生語の繰り返し（addition/additional, floor plans/have a plan, Accounting/accountant, monitor名/動）は原則ひっかけなので消去できます。","traps":["I have a plan for dinner tonight.：plan の繰り返し・意味すり替えひっかけ！","We just hired an accountant.：Accounting / accountant のような派生語すり替えの典型例で文脈無関係。","Yes, on the second floor.：Where に Yes は× ＋ floor の繰り返し。"]},{"id":"q74","cat":"part2","tag":"類音語回避 ＋ file / expense report","q":"【音声】\"Have you filed your expense report yet?\" への最も適切な応答は？","speech":"Have you filed your expense report yet?","choices":["The cup is filled with tea.","I took the freeway home.","Yes, the hotel was very expensive.","I’ll submit it before lunch."],"answer":3,"ja":"Q: 経費報告書はもう提出しましたか？ → A: 昼食前に提出するつもりです。","reason":"file（提出する）を言い換えた submit（提出する）が正解！expense report（経費報告書）も必須表現です。類音語（file/filled, freeway/freelancer）のひっかけに惑わされないように！","traps":["The cup is filled with tea.：file と filled の類音語ひっかけ！","I took the freeway home.：類音語（freeway / freelancer 等）に多い無関係応答。","Yes, the hotel was very expensive.：expense / expensive の派生語ひっかけ！"]},{"id":"q75","cat":"part2","tag":"頻出表現：couldn’t make it / put up","q":"【音声】\"Why couldn’t Ms. Gomez make it to the workshop?\" への最も適切な応答は？","speech":"Why couldn’t Ms. Gomez make it to the workshop?","choices":["Her train was delayed.","Yes, she made it yesterday.","Could you put up the flyer?","Next Tuesday at noon."],"answer":0,"ja":"Q: ゴメスさんはなぜワークショップに参加できなかったのですか？ → A: 彼女の電車が遅れたからです。","reason":"couldn’t make it（間に合わなかった・出席できなかった）に対する理由の応答 Her train was delayed. が正解！なお選択肢にある put up（掲示する・貼る）も Part 2 超頻出表現です。","traps":["Yes, she made it yesterday.：Why に Yes は×（make it の繰り返し）。","Could you put up the flyer?：質問と無関係な依頼（put up the flyer＝チラシを貼る）。","Next Tuesday at noon.：When への応答です。"]},{"id":"q76","cat":"vocab","tag":"ビジネス略語①（役員系）","q":"The ______, who oversees all financial planning and budgets, will present the annual report.","choices":["CEO","VP","COO","CFO"],"answer":3,"ja":"すべての財務計画と予算を統括する最高財務責任者（CFO）が年次報告書を発表します。","reason":"financial planning and budgets（財務計画と予算）を統括するのは CFO（Chief Financial Officer：最高財務責任者）。CEO＝最高経営責任者、COO＝最高執行責任者、VP＝副社長（Vice President）もセットで完璧に！","traps":["CEO：Chief Executive Officer（最高経営責任者・社長クラス）。","COO：Chief Operating Officer（最高執行責任者・日々の業務運営）。","VP：Vice President（副社長・本部長クラス）。"]},{"id":"q77","cat":"vocab","tag":"ビジネス略語②（部署系）","q":"The ______ department invented a durable new material after two years of testing.","choices":["R&D","PR","HR","CEO"],"answer":0,"ja":"研究開発部（R&D）は、2年間の試験を経て耐久性の高い新素材を発明しました。","reason":"invented a new material（新素材を発明）と testing（試験）から R&D（Research and Development：研究開発部）。HR＝人事部（Human Resources）、PR＝広報部（Public Relations）も必須！","traps":["HR：Human Resources（人事部：採用・研修・給与など）。","PR：Public Relations（広報部：メディア対応・宣伝）。","CEO：部署ではなく役職（最高経営責任者）。"]},{"id":"q78","cat":"vocab","tag":"個別メモ：deadline","q":"We requested a one-week extension because we could not meet the original ______.","choices":["flyer","venue","deadline","semester"],"answer":2,"ja":"当初の締め切りに間に合わなかったため、1週間の延長を要請しました。","reason":"deadline（締め切り）は動詞との組み合わせが超定番：meet（間に合う）／extend（延長する）／miss（遅れる）の3点セットで覚えましょう。","traps":["flyer：チラシ・ビラ。","venue：会場（イベント・会議などの開催地）。","semester：学期（大学など）。"]},{"id":"q79","cat":"vocab","tag":"個別メモ：refund / flyer","q":"Customers who return the defective item within 30 days will receive a full ______.","choices":["flyer","refund","substitute","tire"],"answer":1,"ja":"30日以内に不良品を返品したお客様には全額返金いたします。","reason":"return the defective item（不良品を返品する）に対する定番語が full refund（全額返金）です。","traps":["flyer：チラシ・ビラ（put up a flyer＝チラシを貼る）。","substitute：代替品／代わりの人（または「代わりに使う」）。","tire：タイヤ（車）／動詞は「疲れさせる」。"]},{"id":"q80","cat":"vocab","tag":"個別メモ：substitute / belong to","q":"Since Mr. Lee is ill, Ms. Park will ______ for him at tomorrow’s client meeting.","choices":["belong","substitute","terminate","deserve"],"answer":1,"ja":"リーさんが体調不良のため、明日の顧客会議ではパクさんが代理を務めます。","reason":"substitute for 人（〜の代理を務める）。ちなみに substitute（代替品・代わり）は名詞でも頻出です。belong to 〜（〜に所属している・〜のものである）と区別しましょう。","traps":["belong：「所属する／所有物である」は belong to 〜 の形（for はとらない）。","terminate：「終了させる・解雇する」。","deserve：「〜に値する・ふさわしい」。"]},{"id":"q81","cat":"vocab","tag":"個別メモ：belong to / torn","q":"Does this leather briefcase ______ to someone on the executive board?","choices":["achieve","exhibit","depend","belong"],"answer":3,"ja":"この革のブリーフケースは役員会のどなたかの持ち物ですか？","reason":"「〜のものである・〜に属する」は belong to 〜 です。また「executive board（役員会・理事会）」もノート重要語！","traps":["achieve：達成する（他動詞なので to 不要）。","exhibit：展示する（他動詞）。","depend：depend on 〜（〜次第である・依存する）の形で on をとります。"]},{"id":"q82","cat":"vocab","tag":"個別メモ：torn / synthetic","q":"The cardboard box arrived ______, so we sent a replacement immediately.","choices":["raw","ongoing","capable","torn"],"answer":3,"ja":"段ボール箱が破れた状態で届いたため、すぐに交換品を送りました。","reason":"torn は tear（破る）の過去分詞で「破れた」という意味の形容詞です。書類・封筒・段ボール箱などの破損クレームで頻出！","traps":["raw：生の・未加工の（raw materials＝原材料）。","ongoing：進行中の・継続中の（an ongoing project）。","capable：有能な・〜できる（capable of ~ing）。"]},{"id":"q83","cat":"vocab","tag":"個別メモ：synthetic（⇔ natural）","q":"Unlike natural cotton, this jacket is made from ______ fibers that dry quickly.","choices":["synthetic","raw","informative","thorough"],"answer":0,"ja":"天然の綿とは異なり、このジャケットは乾きやすい合成繊維で作られています。","reason":"Unlike natural cotton（天然の綿とは異なり）との対比から、synthetic（合成の・人工の：⇔ natural materials）が正解！","traps":["raw：生の・未加工の（対比の natural とは意味が噛み合いません）。","informative：有益な・情報量が多い。","thorough：徹底的な・念入りの。"]},{"id":"q84","cat":"vocab","tag":"マイノート：reservation / supposed to","q":"Please make a hotel ______ early; the conference is ______ to begin on May 10.","choices":["convention / postponed","reservation / supposed","contribution / confusing","supervisor / thorough"],"answer":1,"ja":"ホテルの予約は早めに取ってください。会議は5月10日に開始される予定です。","reason":"make a reservation（予約する）と be supposed to 原形（〜することになっている・〜する予定だ）の重要ペアです！","traps":["convention / postponed：convention（大規模会議・大会）と postponed（延期された）だと「早めの予約」と意味が噛み合いません。","contribution / confusing：contribution（貢献）と confusing（紛らわしい）。","supervisor / thorough：supervisor（監督者・上司）と thorough（徹底的な）。"]},{"id":"q85","cat":"vocab","tag":"マイノート：supervise / supervisor / secretary","q":"As a senior ______, Ms. Fujii will ______ the new secretary during her training.","choices":["successor / found","flyer / deserve","convention / achieve","supervisor / supervise"],"answer":3,"ja":"上級監督者として、藤井さんは研修期間中に新しい秘書を監督します。","reason":"supervisor（監督者・上司）と supervise（監督する）の名詞・動詞ペア！secretary（秘書）も TOEIC オフィス頻出語です。","traps":["successor / found：successor（後任者）、found（設立する）。文意が通りません。","convention / achieve：convention（大会）、achieve（達成する）。","flyer / deserve：flyer（チラシ）、deserve（〜に値する）。"]},{"id":"q86","cat":"vocab","tag":"マイノート：convention / venue / ongoing","q":"The annual sales ______ will be held at a larger ______ to accommodate ongoing growth.","choices":["convention / venue","semester / tire","secretary / refund","deadline / flyer"],"answer":0,"ja":"継続的な成長に対応するため、年次営業大会はより広い会場で開催されます。","reason":"convention（大会・コンベンション）、venue（会場）、ongoing（進行中の・継続中の）の3語をセットで押さえましょう。","traps":["semester / tire：semester（学期）、tire（タイヤ）。","secretary / refund：secretary（秘書）、refund（返金）。","deadline / flyer：deadline（締め切り）、flyer（チラシ）。"]},{"id":"q87","cat":"vocab","tag":"マイノート：raw / tire / semester","q":"This ______, engineering students tested ______ rubber to design a more durable bicycle tire.","choices":["convention / ongoing","semester / raw","deadline / torn","venue / synthetic"],"answer":1,"ja":"今学期、工学部の学生たちはより耐久性の高い自転車タイヤを設計するため、生ゴムを試験しました。","reason":"semester（学期）、raw（生の・未加工の：raw rubber / raw materials）、tire（タイヤ）の3語を自然な文脈で押さえましょう。","traps":["convention / ongoing：大会／進行中の（文意が通りません）。","deadline / torn：締め切り／破れた（this deadline とテスト文脈に合いません）。","venue / synthetic：会場／合成の（This venue, ... は不自然）。"]},{"id":"q88","cat":"vocab","tag":"マイノート：throw out / out of order / in a row","q":"The copy machine has been ______ for three days ______, so please do not throw out your old handouts yet.","choices":["out of order / in a row","in a row / at least","supposed to / by date","capable of / approximately"],"answer":0,"ja":"コピー機が3日連続で故障中なので、古い配布資料はまだ捨てないでください。","reason":"out of order（故障中で）、in a row（連続して：three days in a row）、throw out（捨てる）の超重要3熟語！","traps":["in a row / at least：語順と意味が逆になります。","supposed to / by date：be supposed to の後ろに動詞原形がありません。","capable of / approximately：文が成立しません。"]},{"id":"q89","cat":"vocab","tag":"マイノート：achieve / deserve / exhibit","q":"After helping the team ______ its annual goal, our designers ______ to exhibit their work at the trade fair.","choices":["terminate / belong","depend / postpone","supervise / substitute","achieve / deserve"],"answer":3,"ja":"チームが年間目標を達成するのを助けたので、デザイナーたちは見本市で作品を展示する資格があります。","reason":"achieve（達成する：achieve a goal）、deserve（〜に値する：deserve to do）、exhibit（展示する）の3動詞セット！","traps":["terminate / belong：terminate（終了する）、belong（属する）。","supervise / substitute：supervise（監督する）、substitute（代わりに使う）。","depend / postpone：depend（依存する）、postpone（延期する）。"]},{"id":"q90","cat":"vocab","tag":"マイノート：capable / depend on / successor","q":"Her contribution helped the team, though future success will ______ how quickly the new ______ proves capable.","choices":["throw out / semester","depend on / successor","belong to / venue","put up / deadline"],"answer":1,"ja":"彼女の貢献はチームの助けになりましたが、今後の成功は新しい後任者がどれほど早く有能であることを示せるかにかかっています。","reason":"depend on（〜次第である）、successor（後任者）、capable（有能な）、contribution（貢献）を文脈でまとめて押さえましょう。","traps":["throw out / semester：throw out（捨てる）、semester（学期）。","belong to / venue：belong to（〜に属する）、venue（会場）。","put up / deadline：put up（掲示する）、deadline（締め切り）。"]},{"id":"q91","cat":"vocab","tag":"マイノート：hardly / terminate / found","q":"The company plans to ______ the old contract and ______ a new subsidiary, though we hardly have time this month.","choices":["deserve / supervise","exhibit / achieve","terminate / found","postpone / substitute"],"answer":2,"ja":"今月はほとんど時間がありませんが、その会社は旧契約を終了し、新たな子会社を設立する計画です。","reason":"terminate（終了させる・打ち切る）、found（設立する：過去形は founded！findの過去形と混同注意）、hardly（ほとんど〜ない）が必須！","traps":["exhibit / achieve：exhibit（展示する）は contract と合いません。","deserve / supervise：意味が通りません。","postpone / substitute：substitute（代理で使う）が subsidiary と合いません。"]},{"id":"q92","cat":"vocab","tag":"マイノート：eventually / necessarily / among","q":"High prices do not ______ guarantee quality, though, ______ loyal buyers, the brand will eventually recover.","choices":["hardly / between","necessarily / among","carefully / over","promptly / above"],"answer":1,"ja":"高い価格が必ずしも品質を保証するわけではありませんが、熱心な購入者たちの間ではブランドはやがて回復するでしょう。","reason":"not necessarily（必ずしも〜とは限らない）、eventually（最終的に・やがて）、among（3つ以上・複数の間で）の3語セット！","traps":["hardly / between：not hardly は二重否定で×、between は通常2つの対象。","carefully / over：意味が合いません。","promptly / above：promptly（迅速に）、above（〜より上に）。"]},{"id":"q93","cat":"vocab","tag":"マイノート：informative / comprehensive / confusing","q":"The manual was ______ and ______, so none of the readers found the instructions confusing.","choices":["raw / torn","former / prompt","synthetic / ongoing","informative / comprehensive"],"answer":3,"ja":"そのマニュアルは有益かつ包括的だったので、説明が紛らわしいと感じた読者はいませんでした。","reason":"informative（有益な・情報豊富な）、comprehensive（包括的な・幅広い）、confusing（紛らわしい・分かりにくい）。thorough（徹底的な）とあわせて頻出の形容詞4語！","traps":["raw / torn：生の／破れた（マニュアルの評価に不適切）。","synthetic / ongoing：合成の／進行中の。","former / prompt：前の／迅速な。"]},{"id":"q94","cat":"vocab","tag":"マイノート：thorough / a couple of days","q":"Our auditor will conduct a ______ inspection of the warehouse over ______.","choices":["synthetic / a refund","confusing / a deadline","torn / a reservation","thorough / a couple of days"],"answer":3,"ja":"当社の監査担当者は、2、3日かけて倉庫の徹底的な検査を実施します。","reason":"thorough（徹底的な・念入りの：a thorough inspection）と a couple of days（2、3日）の超頻出ペア！over の後ろにそのまま a couple of days を置きます（over the next a couple of days は×）。","traps":["confusing / a deadline：confusing（紛らわしい検査）は不自然で、over a deadline も×。","torn / a reservation：意味が通りません。","synthetic / a refund：意味が通りません。"]},{"id":"q95","cat":"vocab","tag":"マイノート：at least / approximately / as ~ as one can","q":"Please arrive ______ 15 minutes early; the trip takes ______ one hour, so leave as early as you can.","choices":["at least / approximately","in a row / eventually","hardly / necessarily","out of order / formerly"],"answer":0,"ja":"少なくとも15分前には到着してください。移動にはおおよそ1時間かかるので、できるだけ早く出発してください。","reason":"at least（少なくとも）、approximately（おおよそ・約）、as 〜 as one can（できるだけ〜）の超頻出数量・程度表現3点セット！","traps":["in a row / eventually：連続して／最終的に。数字の前に置けません。","hardly / necessarily：ほとんど〜ない／必ずしも。文意が逆転・破綻します。","out of order / formerly：故障中で／以前は。"]},{"id":"q96","cat":"vocab","tag":"マイノート：by + 基準（by date / by department）","q":"All archived invoices are organized ______ department and ______ date for quick retrieval.","choices":["by / by","for / for","over / above","in / to"],"answer":0,"ja":"保存されているすべての請求書は、すぐに取り出せるよう部署別および日付別に整理されています。","reason":"「〜別で・〜の基準で」と並べ替える表現は前置詞 by（by date / by department）！名詞は無冠詞単数にするのも TOEIC の鉄則です。","traps":["for / for：「〜のために」になり分類基準を表せません。","over / above：「〜の間・飲みながら」「〜を上回って」。","in / to：分類基準の「〜別に」は必ず by です。"]}]};
+    const { CATEGORIES, QUESTIONS } = DATA;
+    const Q_MAP = new Map(QUESTIONS.map((q) => [q.id, q]));
+    const CAT_MAP = new Map(CATEGORIES.map((c) => [c.id, c]));
+    const LETTERS = ['A', 'B', 'C', 'D'];
+    const STORAGE_KEY = 'toeic600_review_state_v1';
+
+    const REF_VOCAB = [
+      ['deadline', '締め切り（meet/extend/miss）'],
+      ['flyer', 'チラシ・ビラ'],
+      ['refund', '返金（full refund）'],
+      ['substitute', '代わりの人/品・代理を務める'],
+      ['belong (to)', '〜に属する・所有物だ'],
+      ['torn', '破れた'],
+      ['thank A for B', 'BについてAに感謝する'],
+      ['synthetic', '合成の（⇔ natural）'],
+      ['reservation', '予約'],
+      ['supposed to', '〜することになっている'],
+      ['supervise / supervisor', '監督する / 監督者・上司'],
+      ['ongoing', '進行中の'],
+      ['convention', '大会・大規模会議'],
+      ['venue', '会場'],
+      ['raw', '生の・未加工の'],
+      ['tire', 'タイヤ / 疲れさせる'],
+      ['semester', '学期'],
+      ['postponed', '延期された'],
+      ['quarterly report', '四半期報告書'],
+      ['board meeting', '取締役会'],
+      ['executive board', '役員会・理事会'],
+      ['throw out', '捨てる'],
+      ['out of order', '故障中で'],
+      ['in a row', '連続して'],
+      ['achieve', '達成する'],
+      ['deserve', '〜に値する'],
+      ['exhibit', '展示する'],
+      ['capable', '有能な・できる'],
+      ['depend on', '〜次第である・依存する'],
+      ['considerable', 'かなりの・相当な'],
+      ['successor', '後任者'],
+      ['necessarily', '必ずしも'],
+      ['eventually', '最終的に・やがて'],
+      ['among', '（3つ以上の）中で'],
+      ['contribution', '貢献'],
+      ['hardly', 'ほとんど〜ない'],
+      ['secretary', '秘書'],
+      ['a couple of days', '2、3日'],
+      ['terminate', '終了させる・解雇する'],
+      ['found', '設立する（過去形 founded）'],
+      ['informative', '有益な・情報豊富な'],
+      ['comprehensive', '包括的な'],
+      ['confusing', '紛らわしい'],
+      ['thorough', '徹底的な'],
+      ['at least', '少なくとも'],
+      ['approximately', 'おおよそ・約'],
+      ['as ~ as one can', 'できるだけ〜'],
+      ['by + 基準', 'by date（日付別）/ by department（部署別）'],
+      ['couldn’t make it', '間に合わなかった・出席できなかった'],
+      ['bulletin board', '掲示板'],
+      ['put up', '掲示する・貼る'],
+      ['file', '提出する（書類など）'],
+      ['expense report', '経費報告書']
+    ];
+
+    function defaultState() {
+      return {
+        records: {}, // { [id]: { attempts, correct, lastCorrect, wrong, updatedAt } }
+        totalCorrect: 0,
+        totalWrong: 0,
+        history: [], // recent entries [{ id, correct, ts }]
+        settings: {
+          order: 'seq',
+          autoClearWrong: true
+        }
+      };
+    }
+
+    let storageAvailable = true;
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const base = defaultState();
+        return {
+          records: (parsed && typeof parsed.records === 'object' && parsed.records) ? parsed.records : {},
+          totalCorrect: Number(parsed && parsed.totalCorrect) || 0,
+          totalWrong: Number(parsed && parsed.totalWrong) || 0,
+          history: Array.isArray(parsed && parsed.history) ? parsed.history.slice(-300) : [],
+          settings: {
+            order: parsed?.settings?.order === 'rand' ? 'rand' : 'seq',
+            autoClearWrong: typeof parsed?.settings?.autoClearWrong === 'boolean' ? parsed.settings.autoClearWrong : true
+          }
+        };
+      } catch (e) {
+        storageAvailable = false;
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        storageAvailable = true;
+      } catch (e) {
+        storageAvailable = false;
+        updateStorageNote();
+      }
+    }
+
+    let state = loadState();
+    let currentView = 'home';
+    let session = null; // { modeLabel, modeType, catId, queueIds, index, answeredMap: { [id]: { selected, correct } }, retrySource }
+    let listFilter = { tab: 'questions', cat: 'all', status: 'all', search: '' };
+    let toastTimer = null;
+
+    // Utilities
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function formatQuestionHtml(qText, fillText, stateClass) {
+      const parts = escapeHtml(qText).split('______');
+      if (parts.length === 1) return parts[0];
+      const fills = fillText ? fillText.split(' / ') : [];
+      let out = parts[0];
+      for (let i = 1; i < parts.length; i++) {
+        const val = fills[i - 1] !== undefined ? escapeHtml(fills[i - 1]) : (fills[0] !== undefined && parts.length === 2 ? escapeHtml(fills[0]) : '　　　');
+        const cls = stateClass ? `blank-pill ${stateClass}` : 'blank-pill';
+        out += `<span class="${cls}">${val}</span>` + parts[i];
+      }
+      return out;
+    }
+
+    function getWeakIds() {
+      return QUESTIONS.filter((q) => state.records[q.id] && state.records[q.id].wrong).map((q) => q.id);
+    }
+
+    function getMasteredCount(list = QUESTIONS) {
+      return list.filter((q) => state.records[q.id] && state.records[q.id].lastCorrect === true).length;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      const btn = document.getElementById('btn-speak');
+      if (btn) {
+        btn.classList.remove('playing');
+        btn.textContent = '🔊 音声で聞く';
+      }
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast('このブラウザは音声読み上げ非対応です');
+        return;
+      }
+      const btn = document.getElementById('btn-speak');
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = 0.94;
+        btn.classList.add('playing');
+        btn.textContent = '🔊 再生中…';
+        u.onend = () => {
+          btn.classList.remove('playing');
+          btn.textContent = '🔊 もう一度聞く';
+        };
+        u.onerror = () => {
+          btn.classList.remove('playing');
+          btn.textContent = '🔊 音声で聞く';
+        };
+        window.speechSynthesis.speak(u);
+      } catch (e) {
+        showToast('音声の再生に失敗しました');
+      }
+    }
+
+    function updateStorageNote() {
+      const note = document.getElementById('storage-status');
+      if (storageAvailable) {
+        note.textContent = '✓ 進捗はブラウザ（localStorage）に自動保存されます';
+        note.style.color = '';
+      } else {
+        note.textContent = '⚠ プライベートモード等のため一時保存中です';
+        note.style.color = 'var(--warn)';
+      }
+    }
+
+    // Navigation
+    function switchView(viewName) {
+      stopSpeech();
+      currentView = viewName;
+      document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+      document.getElementById(`view-${viewName}`).classList.add('active');
+
+      const bottomBar = document.getElementById('quiz-bottom-bar');
+      const isQuiz = viewName === 'quiz';
+      bottomBar.classList.toggle('active', isQuiz);
+      document.body.classList.toggle('has-bottom-bar', isQuiz);
+
+      const topBtn = document.getElementById('btn-topbar-action');
+      if (viewName === 'home') {
+        topBtn.textContent = '一覧・早見表';
+        topBtn.classList.remove('accent');
+        renderHome();
+      } else if (viewName === 'list') {
+        topBtn.textContent = 'ホームへ';
+        topBtn.classList.remove('accent');
+        renderListView();
+      } else if (viewName === 'quiz') {
+        topBtn.textContent = 'ホームへ';
+        topBtn.classList.remove('accent');
+      } else if (viewName === 'result') {
+        topBtn.textContent = 'ホームへ';
+        topBtn.classList.remove('accent');
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    // Render HOME
+    function renderHome() {
+      const total = QUESTIONS.length;
+      const mastered = getMasteredCount();
+      const rate = total ? Math.round((mastered / total) * 100) : 0;
+      const weakIds = getWeakIds();
+      const answeredTotal = state.totalCorrect + state.totalWrong;
+      const acc = answeredTotal ? Math.round((state.totalCorrect / answeredTotal) * 100) : null;
+
+      document.getElementById('stat-rate').textContent = String(rate);
+      document.getElementById('stat-mastered-text').textContent = `${mastered} / ${total} 問 習得`;
+      document.getElementById('stat-accuracy-text').textContent = acc === null ? '累計正答率 --%' : `累計正答率 ${acc}%`;
+      const fill = document.getElementById('hero-progress-fill');
+      fill.style.width = `${rate}%`;
+      fill.classList.toggle('done', rate === 100);
+
+      document.getElementById('kpi-answered').textContent = String(answeredTotal);
+      document.getElementById('kpi-correct').textContent = String(state.totalCorrect);
+      document.getElementById('kpi-wrong-total').textContent = String(state.totalWrong);
+      document.getElementById('kpi-weak').textContent = String(weakIds.length);
+
+      const weakBadge = document.getElementById('weak-badge');
+      weakBadge.textContent = weakIds.length > 0 ? `${weakIds.length}問` : 'なし';
+      weakBadge.classList.toggle('zero', weakIds.length === 0);
+
+      document.getElementById('order-seq').classList.toggle('active', state.settings.order === 'seq');
+      document.getElementById('order-rand').classList.toggle('active', state.settings.order === 'rand');
+      document.getElementById('toggle-auto-clear').checked = state.settings.autoClearWrong;
+      updateStorageNote();
+
+      // Categories
+      const grid = document.getElementById('cat-grid');
+      grid.innerHTML = CATEGORIES.map((c) => {
+        const list = QUESTIONS.filter((q) => q.cat === c.id);
+        const done = getMasteredCount(list);
+        const pct = list.length ? Math.round((done / list.length) * 100) : 0;
+        return `
+          <button class="cat-card" type="button" data-cat-id="${c.id}">
+            <div class="cat-top">
+              <span class="cat-ico">${c.icon}</span>
+              <span class="cat-name">${escapeHtml(c.short)}</span>
+              <span class="cat-stat tabular ${pct === 100 ? 'done' : ''}">${done}/${list.length}</span>
+            </div>
+            <div class="cat-desc">${escapeHtml(c.desc)}</div>
+            <div class="mini-bar"><div class="${pct === 100 ? 'done' : ''}" style="width:${pct}%"></div></div>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.cat-card').forEach((btn) => {
+        btn.addEventListener('click', () => startCategoryQuiz(btn.dataset.catId));
+      });
+    }
+
+    // Start Quizzes
+    function startSession({ modeLabel, modeType, catId = null, queueIds }) {
+      if (!queueIds.length) {
+        showToast('対象の問題がありません');
+        return;
+      }
+      session = {
+        modeLabel,
+        modeType,
+        catId,
+        queueIds,
+        index: 0,
+        answeredMap: {}
+      };
+      switchView('quiz');
+      renderCurrentQuestion();
+    }
+
+    function startAllQuiz() {
+      const ids = QUESTIONS.map((q) => q.id);
+      const ordered = state.settings.order === 'rand' ? shuffle(ids) : ids;
+      const suffix = state.settings.order === 'rand' ? 'ランダム' : '順番通り';
+      startSession({ modeLabel: `全問チャレンジ（${suffix}）`, modeType: 'all', queueIds: ordered });
+    }
+
+    function startQuick10() {
+      const ids = shuffle(QUESTIONS.map((q) => q.id)).slice(0, 10);
+      startSession({ modeLabel: '10問サクッとテスト', modeType: 'quick10', queueIds: ids });
+    }
+
+    function startWeakQuiz() {
+      const weakIds = getWeakIds();
+      if (!weakIds.length) {
+        showToast('現在、苦手リストに問題はありません 🎉');
+        return;
+      }
+      startSession({ modeLabel: `苦手復習モード（${weakIds.length}問）`, modeType: 'weak', queueIds: shuffle(weakIds) });
+    }
+
+    function startCategoryQuiz(catId) {
+      const cat = CAT_MAP.get(catId);
+      if (!cat) return;
+      const ids = QUESTIONS.filter((q) => q.cat === catId).map((q) => q.id);
+      const ordered = state.settings.order === 'rand' ? shuffle(ids) : ids;
+      startSession({ modeLabel: `${cat.icon} ${cat.name}`, modeType: 'cat', catId, queueIds: ordered });
+    }
+
+    // Render Question
+    function renderCurrentQuestion() {
+      if (!session) return;
+      stopSpeech();
+      const qId = session.queueIds[session.index];
+      const q = Q_MAP.get(qId);
+      const cat = CAT_MAP.get(q.cat);
+      const rec = state.records[q.id];
+      const ansState = session.answeredMap[q.id];
+
+      document.getElementById('quiz-mode-label').textContent = session.modeLabel;
+      document.getElementById('quiz-counter').textContent = `${session.index + 1} / ${session.queueIds.length}`;
+      const progPct = ((session.index + (ansState ? 1 : 0)) / session.queueIds.length) * 100;
+      document.getElementById('quiz-progress-fill').style.width = `${progPct}%`;
+
+      // Tags
+      const tagsEl = document.getElementById('q-tags');
+      tagsEl.innerHTML = `
+        <span class="chip">${cat ? `${cat.icon} ${escapeHtml(cat.short)}` : ''}</span>
+        <span class="chip gray">${escapeHtml(q.tag)}</span>
+        ${rec && rec.wrong ? '<span class="chip warn">苦手リスト</span>' : ''}
+      `;
+
+      // Audio bar for Part 2
+      const audioBar = document.getElementById('audio-bar');
+      if (q.speech) {
+        audioBar.style.display = 'flex';
+        const sBtn = document.getElementById('btn-speak');
+        sBtn.classList.remove('playing');
+        sBtn.textContent = '🔊 音声で聞く';
+        sBtn.onclick = () => speakText(q.speech);
+      } else {
+        audioBar.style.display = 'none';
+      }
+
+      // Question text
+      const fillText = ansState ? q.choices[q.answer] : null;
+      const fillClass = ansState ? (ansState.correct ? 'filled-ok' : 'filled-ng') : '';
+      document.getElementById('q-text').innerHTML = formatQuestionHtml(q.q, fillText, fillClass);
+
+      // Choices
+      const container = document.getElementById('choices-container');
+      container.innerHTML = q.choices.map((c, idx) => {
+        let cls = 'choice-btn';
+        let mark = '';
+        if (ansState) {
+          if (idx === q.answer) {
+            cls += ' correct';
+            mark = '✓';
+          } else if (idx === ansState.selected && !ansState.correct) {
+            cls += ' wrong';
+            mark = '✕';
+          } else {
+            cls += ' dimmed';
+          }
+        }
+        return `
+          <button class="${cls}" type="button" data-idx="${idx}" ${ansState ? 'disabled' : ''}>
+            <span class="choice-key">${LETTERS[idx]}</span>
+            <span class="choice-text">${escapeHtml(c)}</span>
+            ${mark ? `<span class="choice-mark">${mark}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      if (!ansState) {
+        container.querySelectorAll('.choice-btn').forEach((btn) => {
+          btn.addEventListener('click', () => handleAnswer(Number(btn.dataset.idx)));
+        });
+      }
+
+      // Explanation card
+      const expCard = document.getElementById('exp-card');
+      const nextBtn = document.getElementById('btn-quiz-next');
+      if (ansState) {
+        expCard.style.display = 'block';
+        expCard.className = `card exp-card ${ansState.correct ? 'ok' : 'ng'}`;
+        const banner = document.getElementById('exp-banner');
+        banner.className = `exp-banner ${ansState.correct ? 'ok' : 'ng'}`;
+        document.getElementById('exp-verdict').textContent = ansState.correct
+          ? `⭕ 正解！（${LETTERS[q.answer]}）`
+          : `❌ 不正解… 正解は ${LETTERS[q.answer]}`;
+
+        updateWeakButton(q.id);
+        document.getElementById('exp-ja').textContent = q.ja;
+        document.getElementById('exp-reason').textContent = q.reason;
+        document.getElementById('exp-traps').innerHTML = q.traps.map((t) => `<li>${escapeHtml(t)}</li>`).join('');
+
+        const isLast = session.index === session.queueIds.length - 1;
+        nextBtn.textContent = isLast ? '結果を見る →' : '次の問題へ →';
+      } else {
+        expCard.style.display = 'none';
+        const isLast = session.index === session.queueIds.length - 1;
+        nextBtn.textContent = isLast ? 'スキップして結果へ' : 'スキップ →';
+      }
+    }
+
+    function updateWeakButton(qId) {
+      const btn = document.getElementById('btn-toggle-weak');
+      const isWeak = Boolean(state.records[qId] && state.records[qId].wrong);
+      btn.textContent = isWeak ? '★ 苦手リスト解除' : '☆ 苦手に追加';
+      btn.classList.toggle('active', isWeak);
+    }
+
+    function handleAnswer(selectedIdx) {
+      if (!session) return;
+      const qId = session.queueIds[session.index];
+      if (session.answeredMap[qId]) return;
+      const q = Q_MAP.get(qId);
+      const isCorrect = selectedIdx === q.answer;
+
+      session.answeredMap[qId] = { selected: selectedIdx, correct: isCorrect };
+
+      // Persist record
+      const prev = state.records[qId] || { attempts: 0, correct: 0, lastCorrect: null, wrong: false, updatedAt: 0 };
+      const nextWrong = isCorrect ? (state.settings.autoClearWrong ? false : prev.wrong) : true;
+      state.records[qId] = {
+        attempts: prev.attempts + 1,
+        correct: prev.correct + (isCorrect ? 1 : 0),
+        lastCorrect: isCorrect,
+        wrong: nextWrong,
+        updatedAt: Date.now()
+      };
+      if (isCorrect) state.totalCorrect += 1;
+      else state.totalWrong += 1;
+      state.history.push({ id: qId, correct: isCorrect, ts: Date.now() });
+      if (state.history.length > 300) state.history = state.history.slice(-300);
+      saveState();
+
+      renderCurrentQuestion();
+      // Gently scroll explanation into view on small screens
+      setTimeout(() => {
+        const exp = document.getElementById('exp-card');
+        if (exp && exp.style.display === 'block') {
+          const rect = exp.getBoundingClientRect();
+          if (rect.top > window.innerHeight - 160) {
+            exp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        }
+      }, 60);
+    }
+
+    function goNextQuestion() {
+      if (!session) return;
+      if (session.index < session.queueIds.length - 1) {
+        session.index += 1;
+        renderCurrentQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      stopSpeech();
+      const ids = session.queueIds;
+      let correctCount = 0;
+      const wrongInSession = [];
+      for (const id of ids) {
+        const a = session.answeredMap[id];
+        if (a && a.correct) correctCount++;
+        else if (a && !a.correct) wrongInSession.push(id);
+      }
+      const total = ids.length;
+      const pct = total ? Math.round((correctCount / total) * 100) : 0;
+
+      document.getElementById('result-mode-label').textContent = session.modeLabel;
+      document.getElementById('result-correct').textContent = String(correctCount);
+      document.getElementById('result-total').textContent = String(total);
+      const pctEl = document.getElementById('result-pct');
+      pctEl.textContent = `正答率 ${pct}%`;
+      pctEl.className = `result-pct tabular ${pct >= 80 ? 'high' : pct < 60 ? 'low' : ''}`;
+
+      let msg = 'ナイスチャレンジ！間違えた問題を押さえて600点突破へ近づけましょう。';
+      if (pct === 100) msg = 'パーフェクト！この調子なら本番でも自信を持って解けます。';
+      else if (pct >= 80) msg = '素晴らしい仕上がりです！残りの苦手ポイントを直前に確認しましょう。';
+      else if (pct < 50) msg = 'まずは解説を読んでルールを確認し、苦手復習モードでもう一度回しましょう！';
+      document.getElementById('result-msg').textContent = msg;
+
+      const retryWrongBtn = document.getElementById('btn-retry-wrong');
+      if (wrongInSession.length > 0) {
+        retryWrongBtn.style.display = 'inline-flex';
+        retryWrongBtn.textContent = `間違えた ${wrongInSession.length} 問をもう一度復習`;
+        retryWrongBtn.onclick = () => startSession({
+          modeLabel: `直前の間違い復習（${wrongInSession.length}問）`,
+          modeType: 'retry',
+          queueIds: shuffle(wrongInSession)
+        });
+      } else {
+        retryWrongBtn.style.display = 'none';
+      }
+
+      document.getElementById('btn-retry-same').onclick = () => {
+        if (session.modeType === 'all') startAllQuiz();
+        else if (session.modeType === 'quick10') startQuick10();
+        else if (session.modeType === 'weak') startWeakQuiz();
+        else if (session.modeType === 'cat' && session.catId) startCategoryQuiz(session.catId);
+        else startSession({ modeLabel: session.modeLabel, modeType: session.modeType, queueIds: shuffle(session.queueIds) });
+      };
+
+      // Breakdown list
+      const rList = document.getElementById('result-list');
+      rList.innerHTML = ids.map((id) => {
+        const q = Q_MAP.get(id);
+        const a = session.answeredMap[id];
+        const statusCls = !a ? '' : a.correct ? 'ok' : 'ng';
+        const statusTxt = !a ? 'スキップ' : a.correct ? '⭕ 正解' : `✕ 不正解（あなた: ${LETTERS[a.selected]}）`;
+        return `
+          <div class="acc-item" data-acc-id="${q.id}">
+            <button class="acc-head" type="button">
+              <span class="status-dot ${statusCls}"></span>
+              <span class="acc-head-body">
+                <span class="acc-meta"><span>${statusTxt}</span><span>・</span><span>${escapeHtml(q.tag)}</span></span>
+                <span class="acc-q">${escapeHtml(q.q)}</span>
+                <span class="acc-ans-preview">正解 ${LETTERS[q.answer]}: ${escapeHtml(q.choices[q.answer])}</span>
+              </span>
+              <span class="acc-chevron">▾</span>
+            </button>
+            <div class="acc-body">
+              <div class="exp-block"><div class="exp-heading">和訳</div><p class="exp-ja">${escapeHtml(q.ja)}</p></div>
+              <div class="exp-block"><div class="exp-heading">なぜこれが正解か</div><p class="exp-reason">${escapeHtml(q.reason)}</p></div>
+              <div class="exp-block"><div class="exp-heading">ひっかけのポイント</div><ul class="trap-list">${q.traps.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      bindAccordions(rList);
+      switchView('result');
+    }
+
+    function bindAccordions(root) {
+      root.querySelectorAll('.acc-head').forEach((head) => {
+        head.addEventListener('click', () => {
+          head.closest('.acc-item').classList.toggle('open');
+        });
+      });
+    }
+
+    // List / Reference view
+    function getFilteredQuestions() {
+      const term = listFilter.search.trim().toLowerCase();
+      return QUESTIONS.filter((q) => {
+        if (listFilter.cat !== 'all' && q.cat !== listFilter.cat) return false;
+        const rec = state.records[q.id];
+        if (listFilter.status === 'weak' && !(rec && rec.wrong)) return false;
+        if (listFilter.status === 'unseen' && rec && rec.attempts > 0) return false;
+        if (listFilter.status === 'mastered' && !(rec && rec.lastCorrect === true)) return false;
+        if (term) {
+          const hay = [q.q, q.tag, q.ja, q.reason, ...q.choices, ...q.traps].join(' ').toLowerCase();
+          if (!hay.includes(term)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderListView() {
+      // Category filter pills
+      const catBar = document.getElementById('list-cat-filters');
+      const allCats = [{ id: 'all', short: '全カテゴリ' }, ...CATEGORIES];
+      catBar.innerHTML = allCats.map((c) => `
+        <button class="pill ${listFilter.cat === c.id ? 'active' : ''}" data-cat="${c.id}" type="button">${escapeHtml(c.short)}</button>
+      `).join('');
+      catBar.querySelectorAll('.pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          listFilter.cat = btn.dataset.cat;
+          renderListView();
+        });
+      });
+
+      document.querySelectorAll('#list-status-filters .pill').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.status === listFilter.status);
+      });
+
+      const items = getFilteredQuestions();
+      document.getElementById('list-count').textContent = `${items.length} / ${QUESTIONS.length} 件表示`;
+      const quizBtn = document.getElementById('btn-quiz-filtered');
+      quizBtn.style.display = items.length > 0 ? 'inline-block' : 'none';
+      quizBtn.onclick = () => startSession({
+        modeLabel: `絞込クイズ（${items.length}問）`,
+        modeType: 'filtered',
+        queueIds: shuffle(items.map((q) => q.id))
+      });
+
+      const box = document.getElementById('list-items');
+      if (!items.length) {
+        box.innerHTML = '<div class="card empty-state">条件に一致する問題が見つかりませんでした。</div>';
+        return;
+      }
+
+      box.innerHTML = items.map((q) => {
+        const idxNum = QUESTIONS.indexOf(q) + 1;
+        const rec = state.records[q.id];
+        const cat = CAT_MAP.get(q.cat);
+        const dotCls = rec ? (rec.wrong ? 'ng' : rec.lastCorrect ? 'ok' : '') : '';
+        const isWeak = Boolean(rec && rec.wrong);
+        return `
+          <div class="acc-item" data-qid="${q.id}">
+            <button class="acc-head" type="button">
+              <span class="status-dot ${dotCls}"></span>
+              <span class="acc-head-body">
+                <span class="acc-meta">
+                  <span>#${idxNum}</span>
+                  <span>${escapeHtml(cat ? cat.short : '')}</span>
+                  <span>・${escapeHtml(q.tag)}</span>
+                  ${isWeak ? '<span style="color:var(--warn);">★苦手</span>' : ''}
+                </span>
+                <span class="acc-q">${escapeHtml(q.q)}</span>
+                <span class="acc-ans-preview">正解 ${LETTERS[q.answer]}: ${escapeHtml(q.choices[q.answer])}</span>
+              </span>
+              <span class="acc-chevron">▾</span>
+            </button>
+            <div class="acc-body">
+              ${q.speech ? `<div style="margin-bottom:8px;"><button class="mini-start-btn list-speak" data-speech="${escapeHtml(q.speech)}" type="button">🔊 音声で聞く</button></div>` : ''}
+              <div class="exp-block">
+                <div class="exp-heading">選択肢</div>
+                <div style="display:flex;flex-direction:column;gap:4px;font-size:13px;">
+                  ${q.choices.map((c, ci) => `<div style="padding:5px 8px;border-radius:7px;background:${ci === q.answer ? 'var(--ok-soft)' : '#fff'};border:1px solid ${ci === q.answer ? 'var(--ok-border)' : 'var(--border)'};font-weight:${ci === q.answer ? '800' : '500'};color:${ci === q.answer ? '#065f46' : 'var(--text)'};">${LETTERS[ci]}. ${escapeHtml(c)}</div>`).join('')}
+                </div>
+              </div>
+              <div class="exp-block"><div class="exp-heading">和訳</div><p class="exp-ja" style="background:#fff;">${escapeHtml(q.ja)}</p></div>
+              <div class="exp-block"><div class="exp-heading">なぜこれが正解か</div><p class="exp-reason">${escapeHtml(q.reason)}</p></div>
+              <div class="exp-block"><div class="exp-heading">ひっかけのポイント</div><ul class="trap-list">${q.traps.map((t) => `<li style="background:#fff;">${escapeHtml(t)}</li>`).join('')}</ul></div>
+              <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+                <button class="bookmark-btn list-weak-toggle ${isWeak ? 'active' : ''}" data-qid="${q.id}" type="button">${isWeak ? '★ 苦手リスト解除' : '☆ 苦手に追加'}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      bindAccordions(box);
+      box.querySelectorAll('.list-speak').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          speakText(btn.dataset.speech);
+        });
+      });
+      box.querySelectorAll('.list-weak-toggle').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleWeakManual(btn.dataset.qid);
+          const isWeakNow = Boolean(state.records[btn.dataset.qid]?.wrong);
+          btn.textContent = isWeakNow ? '★ 苦手リスト解除' : '☆ 苦手に追加';
+          btn.classList.toggle('active', isWeakNow);
+          const item = btn.closest('.acc-item');
+          const dot = item.querySelector('.status-dot');
+          if (isWeakNow) dot.className = 'status-dot ng';
+          else dot.className = state.records[btn.dataset.qid]?.lastCorrect ? 'status-dot ok' : 'status-dot';
+        });
+      });
+    }
+
+    function toggleWeakManual(qId) {
+      const prev = state.records[qId] || { attempts: 0, correct: 0, lastCorrect: null, wrong: false, updatedAt: 0 };
+      const nextWrong = !prev.wrong;
+      state.records[qId] = { ...prev, wrong: nextWrong, updatedAt: Date.now() };
+      saveState();
+      showToast(nextWrong ? '苦手リストに追加しました' : '苦手リストから解除しました');
+    }
+
+    function renderRefVocab() {
+      const el = document.getElementById('ref-vocab-chips');
+      el.innerHTML = REF_VOCAB.map(([w, m]) => `
+        <span class="ref-chip"><strong>${escapeHtml(w)}</strong>：${escapeHtml(m)}</span>
+      `).join('');
+    }
+
+    // Event wiring
+    document.getElementById('btn-home-brand').addEventListener('click', () => switchView('home'));
+    document.getElementById('btn-topbar-action').addEventListener('click', () => {
+      if (currentView === 'home') switchView('list');
+      else switchView('home');
+    });
+
+    document.getElementById('btn-mode-all').addEventListener('click', startAllQuiz);
+    document.getElementById('btn-mode-10').addEventListener('click', startQuick10);
+    document.getElementById('btn-mode-weak').addEventListener('click', startWeakQuiz);
+    document.getElementById('btn-kpi-weak').addEventListener('click', startWeakQuiz);
+    document.getElementById('btn-mode-list').addEventListener('click', () => switchView('list'));
+
+    document.getElementById('order-seq').addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.settings.order = 'seq';
+      saveState();
+      renderHome();
+    });
+    document.getElementById('order-rand').addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.settings.order = 'rand';
+      saveState();
+      renderHome();
+    });
+
+    document.getElementById('toggle-auto-clear').addEventListener('change', (e) => {
+      state.settings.autoClearWrong = e.target.checked;
+      saveState();
+      showToast(e.target.checked ? '正解時に自動で苦手解除：ON' : '正解時に自動で苦手解除：OFF');
+    });
+
+    document.getElementById('btn-quiz-home').addEventListener('click', () => switchView('home'));
+    document.getElementById('btn-quiz-next').addEventListener('click', goNextQuestion);
+    document.getElementById('btn-result-home').addEventListener('click', () => switchView('home'));
+
+    document.getElementById('btn-toggle-weak').addEventListener('click', () => {
+      if (!session) return;
+      const qId = session.queueIds[session.index];
+      toggleWeakManual(qId);
+      updateWeakButton(qId);
+    });
+
+    // List tabs & filters
+    document.getElementById('tab-questions').addEventListener('click', () => {
+      listFilter.tab = 'questions';
+      document.getElementById('tab-questions').classList.add('active');
+      document.getElementById('tab-ref').classList.remove('active');
+      document.getElementById('panel-questions').style.display = 'block';
+      document.getElementById('panel-ref').style.display = 'none';
+    });
+    document.getElementById('tab-ref').addEventListener('click', () => {
+      listFilter.tab = 'ref';
+      document.getElementById('tab-ref').classList.add('active');
+      document.getElementById('tab-questions').classList.remove('active');
+      document.getElementById('panel-questions').style.display = 'none';
+      document.getElementById('panel-ref').style.display = 'block';
+    });
+
+    document.getElementById('list-search').addEventListener('input', (e) => {
+      listFilter.search = e.target.value;
+      renderListView();
+    });
+
+    document.querySelectorAll('#list-status-filters .pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        listFilter.status = btn.dataset.status;
+        renderListView();
+      });
+    });
+
+    // Reset modal
+    const resetModal = document.getElementById('modal-reset');
+    document.getElementById('btn-open-reset').addEventListener('click', () => resetModal.classList.add('active'));
+    document.getElementById('btn-reset-cancel').addEventListener('click', () => resetModal.classList.remove('active'));
+    resetModal.addEventListener('click', (e) => {
+      if (e.target === resetModal) resetModal.classList.remove('active');
+    });
+    document.getElementById('btn-reset-confirm').addEventListener('click', () => {
+      state = defaultState();
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      resetModal.classList.remove('active');
+      renderHome();
+      showToast('学習データをリセットしました');
+    });
+
+    // Keyboard shortcuts for desktop convenience
+    document.addEventListener('keydown', (e) => {
+      if (currentView !== 'quiz' || !session) return;
+      if (resetModal.classList.contains('active')) return;
+      const key = e.key.toLowerCase();
+      const qId = session.queueIds[session.index];
+      const answered = Boolean(session.answeredMap[qId]);
+      if (!answered) {
+        const map = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3 };
+        if (key in map) {
+          e.preventDefault();
+          handleAnswer(map[key]);
+        }
+      } else if (key === 'enter' || key === ' ') {
+        e.preventDefault();
+        goNextQuestion();
+      }
+    });
+
+    // Initialize
+    renderRefVocab();
+    renderHome();
+  </script>
+</body>
+</html>
